@@ -23,7 +23,7 @@ const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06시 ~ 23시
 
 const dLabel = (n) => (n > 0 ? `D-${n}` : n === 0 ? 'D-DAY' : `D+${-n}`);
 
-export default function StudyBoard({ plan, date, dayExecs, dayTasks, ddays, act }) {
+export default function StudyBoard({ plan, plans, date, dayExecs, dayTasks, ddays, act }) {
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ title: '', target_date: '' });
   // 저장한 D-day가 없으면 계획 종료일을 대신 보여 줍니다.
@@ -34,8 +34,11 @@ export default function StudyBoard({ plan, date, dayExecs, dayTasks, ddays, act 
     const r = await act(() => api.addDday(f), 'D-day를 저장했어요.');
     if (r !== undefined) { setF({ title: '', target_date: '' }); setAdding(false); }
   };
-  const totalDays = Math.max(1, daysBetween(plan.period_start, plan.period_end) + 1);
-  const dailyGoal = Math.max(1, Math.round(plan.estimated_minutes / totalDays));
+  // 하루 목표 = 이날 진행 중인 계획마다 (예상 시간 ÷ 기간 일수)를 더한 값
+  const goalOf = (p) => p.estimated_minutes / Math.max(1, daysBetween(p.period_start, p.period_end) + 1);
+  const active = plans.filter((p) => p.period_start <= date && date <= p.period_end);
+  const goalPlans = active.length ? active : [plan];
+  const dailyGoal = Math.max(1, Math.round(goalPlans.reduce((s, p) => s + goalOf(p), 0)));
   const studied = dayExecs.reduce((s, e) => s + e.actual_minutes, 0);
   const pct = (studied / dailyGoal) * 100;
   const done = dayTasks.filter((t) => t.is_done).length;
@@ -92,7 +95,7 @@ export default function StudyBoard({ plan, date, dayExecs, dayTasks, ddays, act 
           </div>
         ))}
       </div>
-      <p className="small muted">시간대 막대는 실행 기록으로 자동으로 채워져요{outside ? ` · 새벽(0~6시) ${outside}분은 막대 밖` : ''} · 하루 목표 = 계획 예상 시간 ÷ 기간 {totalDays}일</p>
+      <p className="small muted">시간대 막대는 실행 기록으로 자동으로 채워져요{outside ? ` · 새벽(0~6시) ${outside}분은 막대 밖` : ''} · 하루 목표 = {goalPlans.length > 1 ? '진행 중인 계획들의 ' : ''}계획 예상 시간 ÷ 기간 일수{goalPlans.length > 1 ? ' 합' : ''}</p>
     </section>
   );
 }

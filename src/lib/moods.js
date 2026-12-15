@@ -16,3 +16,12 @@ export const SECTION_COLORS = {
   See: { c: '#2B3E7A', bg: '#E5E9F5' },
   Diary: { c: '#8A5CC2', bg: '#F3ECFA' },
 };
+
+// 계획마다 고정 색 (만든 순서대로). c2는 배너 그라데이션 끝 색.
+export const PLAN_COLORS = [
+  { c: '#2F7FD0', c2: '#6A4FD8', bg: '#E3F0FC' },
+  { c: '#6A4FD8', c2: '#2B3E7A', bg: '#EEEAFC' },
+  { c: '#2B3E7A', c2: '#1F8FB3', bg: '#E5E9F5' },
+  { c: '#1F8FB3', c2: '#2F7FD0', bg: '#DFF3F9' },
+];
+export const planColor = (plans, id) => PLAN_COLORS[Math.max(0, plans.findIndex((p) => p.id === id)) % PLAN_COLORS.length];

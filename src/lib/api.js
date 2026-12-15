@@ -8,8 +8,9 @@ async function run(query) {
 }
 
 // 계획 ---------------------------------------------------------------
-export const fetchPlan = () =>
-  run(supabase.from('plans').select('*').order('created_at', { ascending: true }).limit(1).maybeSingle());
+// 계획은 여러 개(예: AICE 시험 준비, 팀프로젝트)를 만들 수 있어요. 만든 순서대로.
+export const fetchPlans = () =>
+  run(supabase.from('plans').select('*').order('created_at', { ascending: true }));
 
 export const createPlan = (p) =>
   run(supabase.rpc('create_plan', {
@@ -30,8 +31,9 @@ export const fetchRevisions = (planId) =>
 export const fetchSummary = (planId) => run(supabase.rpc('review_summary', { p_plan_id: planId }));
 
 // 할 일 ---------------------------------------------------------------
-export const fetchAllTasks = (planId) =>
-  run(supabase.from('task_status').select('*').eq('plan_id', planId).is('deleted_at', null).order('due_date').order('no'));
+// 오늘 페이지는 모든 계획의 할 일을 한꺼번에 보여 줍니다.
+export const fetchAllTasks = () =>
+  run(supabase.from('task_status').select('*').is('deleted_at', null).order('due_date').order('no'));
 
 // 검색어에서 PostgREST 필터 문법에 쓰이는 글자를 빼서, 입력이 조건식을 바꾸지 못하게 합니다.
 const cleanSearch = (q) => (q || '').replace(/[,()*%{}"\\:.]/g, ' ').trim();
@@ -68,6 +70,7 @@ export const updateTask = (id, t) =>
   run(supabase.from('tasks').update({
     title: t.title.trim(), due_date: t.due_date, priority: t.priority, tags: t.tags,
     estimated_minutes: Number(t.estimated_minutes), updated_at: new Date().toISOString(),
+    ...(t.plan_id ? { plan_id: t.plan_id } : {}),
   }).eq('id', id));
 
 export const softDeleteTask = (id) =>
@@ -95,8 +98,8 @@ export const createExecution = (e) =>
   }));
 
 // 회고 -----------------------------------------------------------------
-export const fetchReviews = (planId) =>
-  run(supabase.from('reviews').select('*').eq('plan_id', planId).order('review_date', { ascending: false }).order('no', { ascending: false }));
+export const fetchReviews = () =>
+  run(supabase.from('reviews').select('*').order('review_date', { ascending: false }).order('no', { ascending: false }));
 
 export const saveReview = (planId, r) =>
   run(supabase.rpc('save_review', {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../lib/api.js';
 import { addDays, dayLabel, kstISO, longTitle, minutesBetween, monthCells, shortDate, toKstDate, toKstTime, todayKST } from '../lib/date.js';
-import { MOODS, SECTION_COLORS, moodOf } from '../lib/moods.js';
+import { MOODS, SECTION_COLORS, moodOf, planColor } from '../lib/moods.js';
 import { CheckButton, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
 import StudyBoard from './StudyBoard.jsx';
 
@@ -50,7 +50,15 @@ function SectionHead({ mark, title, htmlFor }) {
   );
 }
 
-export default function DayPage({ plan, data, date, setDate, entryByDate, act, notify, openBook }) {
+// 할 일이 어느 계획 것인지 작은 색 표시로 보여 줍니다.
+export function PlanTag({ plans, id }) {
+  const p = plans.find((x) => x.id === id);
+  if (!p || plans.length < 2) return null;
+  const col = planColor(plans, id);
+  return <span className="plan-tag" style={{ color: col.c, background: col.bg }}>{p.title}</span>;
+}
+
+export default function DayPage({ plan, plans, data, date, setDate, entryByDate, act, notify, openBook }) {
   const today = todayKST();
   const entry = entryByDate[date];
   const { toggle } = useCompletion(act, notify);
@@ -67,7 +75,7 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
   }, [data]);
 
   // Plan
-  const pledge = data.reviews.find((r) => r.review_date < date);
+  const pledge = data.reviews.find((r) => r.plan_id === plan.id && r.review_date < date);
   const dayTasks = data.tasks
     .filter((t) => t.due_date === date || (date === today && t.is_late))
     .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.no - b.no);
@@ -100,7 +108,7 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
   const dayMinutes = dayExecs.reduce((s, e) => s + e.actual_minutes, 0);
   const dayBlocks = dayExecs.filter((e) => e.blocker).length;
   const dayDone = data.completions.filter((c) => !c.canceled_at && toKstDate(c.completed_at) === date).length;
-  const dayReview = data.reviews.find((r) => r.review_date === date);
+  const dayReview = data.reviews.find((r) => r.plan_id === plan.id && r.review_date === date);
   const [rv, setRv] = useState({ body: '', improvement: '', new_estimated_minutes: '', new_success_criteria: '' });
   const saveRv = async (e) => {
     e.preventDefault();
@@ -120,7 +128,7 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
 
   return (
     <div className="stack">
-      <StudyBoard plan={plan} date={date} dayExecs={dayExecs} dayTasks={dayTasks} ddays={data.ddays} act={act} />
+      <StudyBoard plan={plan} plans={plans} date={date} dayExecs={dayExecs} dayTasks={dayTasks} ddays={data.ddays} act={act} />
       <Calendar date={date} setDate={setDate} recorded={recorded} entryByDate={entryByDate} />
 
       <article className="paper">
@@ -148,12 +156,12 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
           {pledge && <p className="pledge">지난 회고의 다짐 · {pledge.improvement} <span className="muted small">(R-{pledge.no}, {dayLabel(pledge.review_date)})</span></p>}
           {dayTasks.map((t) => (
             editing === t.id
-              ? <TaskForm key={t.id} planId={plan.id} initial={t} act={act} onDone={() => setEditing(null)} />
+              ? <TaskForm key={t.id} planId={plan.id} plans={plans} initial={t} act={act} onDone={() => setEditing(null)} />
               : (
                 <div key={t.id} className="task-row dashed">
                   <CheckButton task={t} onToggle={toggle} />
                   <div className="grow">
-                    <p className={t.is_done ? 'task-title done' : 'task-title'}>{t.title}</p>
+                    <p className={t.is_done ? 'task-title done' : 'task-title'}><PlanTag plans={plans} id={t.plan_id} />{t.title}</p>
                     <p className="small muted">T-{t.no} · {taskMeta(t)}{t.due_date < date && !t.is_done && <strong className="warn"> · 밀린 일 (마감 {shortDate(t.due_date)})</strong>}</p>
                   </div>
                   <div className="row-actions">
@@ -171,7 +179,7 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
           <p className="small muted">✓ 끝냄 · △ 일부만 함 (완료로 세지 않아요) · 미루면 마감일이 다음 날로 바뀌고 원래 날짜가 기록돼요</p>
           <details>
             <summary>+ 할 일 적기</summary>
-            <TaskForm key={date} planId={plan.id} defaultDue={date} act={act} />
+            <TaskForm key={date + plan.id} planId={plan.id} plans={plans} defaultDue={date} act={act} />
           </details>
         </section>
 
@@ -182,7 +190,7 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
               <div key={e.id} className="tl-item">
                 <span className="tl-dot" aria-hidden="true" />
                 <p className="small muted">{toKstTime(e.started_at)}–{toKstTime(e.ended_at)} · {e.actual_minutes}분 · E-{e.no}</p>
-                <p>T-{taskById[e.task_id].no} {taskById[e.task_id].title}</p>
+                <p><PlanTag plans={plans} id={taskById[e.task_id].plan_id} />T-{taskById[e.task_id].no} {taskById[e.task_id].title}</p>
                 <p className={e.blocker ? 'small warn' : 'small muted'}>{e.blocker ? `막힘 · ${e.blocker}` : '막힘 없음'}</p>
               </div>
             ))}
@@ -195,7 +203,7 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
               <div className="chips" role="radiogroup" aria-label="어느 할 일">
                 {openTasks.map((t) => {
                   const on = (ex.task_id || openTasks[0]?.id) === t.id;
-                  return <button type="button" key={t.id} role="radio" aria-checked={on} className={on ? 'chip on' : 'chip'} onClick={() => setEx({ ...ex, task_id: t.id })}>T-{t.no} {t.title}</button>;
+                  return <button type="button" key={t.id} role="radio" aria-checked={on} className={on ? 'chip on' : 'chip'} onClick={() => setEx({ ...ex, task_id: t.id })}><span className="dot" style={{ background: planColor(plans, t.plan_id).c }} aria-hidden="true" />T-{t.no} {t.title}</button>;
                 })}
               </div>
               <div className="row-form">
@@ -229,6 +237,7 @@ export default function DayPage({ plan, data, date, setDate, entryByDate, act, n
 
         <section className="sec">
           <SectionHead mark="See" title="돌아보기" />
+          {plans.length > 1 && <p className="small muted">회고는 위에서 고른 계획 <strong>{plan.title}</strong>에 반영돼요.</p>}
           <p className="lead">이날 {dayMinutes}분 공부했고, 할 일 {dayDone}개를 끝냈어요. 막힌 순간은 {dayBlocks}번이었어요.</p>
           {dayReview ? (
             <div className="stack-sm">

@@ -2,16 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configured } from './lib/supabase.js';
 import * as api from './lib/api.js';
 import { todayKST } from './lib/date.js';
-import { moodOf } from './lib/moods.js';
+import { moodOf, planColor } from './lib/moods.js';
 import CreatePlan from './components/CreatePlan.jsx';
 import DayPage from './components/DayPage.jsx';
 import PlanBook from './components/PlanBook.jsx';
 import ExportPanel from './components/ExportPanel.jsx';
 
 const EMPTY = { tasks: [], executions: [], completions: [], reviews: [], revisions: [], summary: null, dayEntries: [], keywords: [], postpones: [], ddays: [] };
+const PLAN_KEY = 'pds-selected-plan';
 
 export default function App() {
-  const [plan, setPlan] = useState(null);
+  const [plans, setPlans] = useState([]);
+  const [planId, setPlanId] = useState(() => localStorage.getItem(PLAN_KEY) ?? '');
   const [data, setData] = useState(EMPTY);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -20,7 +22,10 @@ export default function App() {
   const [view, setView] = useState('day');
   const [date, setDate] = useState(todayKST());
   const [showExport, setShowExport] = useState(false);
+  const [addingPlan, setAddingPlan] = useState(false);
   const [bookFocus, setBookFocus] = useState(null);
+  const planIdRef = useRef(planId);
+  planIdRef.current = planId;
 
   const toastTimer = useRef(0);
   const notify = useCallback((msg) => {
@@ -32,11 +37,12 @@ export default function App() {
   const reload = useCallback(async () => {
     if (!configured) return;
     try {
-      const p = await api.fetchPlan();
-      setPlan(p);
-      if (!p) { setData(EMPTY); return; }
+      const ps = await api.fetchPlans();
+      setPlans(ps);
+      if (!ps.length) { setData(EMPTY); return; }
+      const p = ps.find((x) => x.id === planIdRef.current) ?? ps[0];
       const [tasks, executions, completions, reviews, revisions, summary, dayEntries, keywords, postpones, ddays] = await Promise.all([
-        api.fetchAllTasks(p.id), api.fetchExecutions(), api.fetchCompletions(), api.fetchReviews(p.id),
+        api.fetchAllTasks(), api.fetchExecutions(), api.fetchCompletions(), api.fetchReviews(),
         api.fetchRevisions(p.id), api.fetchSummary(p.id), api.fetchDayEntries(), api.fetchKeywords(), api.fetchPostpones(),
         api.fetchDdays(),
       ]);
@@ -50,7 +56,7 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => { reload(); }, [reload, planId]);
 
   // 화면에서 데이터를 바꾸는 모든 동작은 이 함수를 거쳐 저장 → 다시 불러오기를 합니다.
   const act = useCallback(async (fn, okMsg) => {
@@ -65,6 +71,9 @@ export default function App() {
     }
   }, [reload, notify]);
 
+  const plan = plans.find((p) => p.id === planId) ?? plans[0] ?? null;
+  const choosePlan = (id) => { localStorage.setItem(PLAN_KEY, id); setPlanId(id); setAddingPlan(false); };
+
   const entryByDate = useMemo(() => Object.fromEntries(data.dayEntries.map((d) => [d.entry_date, d])), [data.dayEntries]);
   const mood = moodOf(entryByDate[date]?.mood);
   const themeStyle = { '--main': mood.main, '--tint': mood.tint, '--glow': mood.glow };
@@ -77,7 +86,7 @@ export default function App() {
         <header className="top">
           <div>
             <p className="eyebrow">Plan-Do-See 다이어리</p>
-            <p className="brand">{plan ? plan.title : '나의 계획 일지'}</p>
+            <p className="brand">{view === 'book' && plan ? plan.title : '나의 계획 일지'}</p>
           </div>
           {plan && (
             <div className="top-actions">
@@ -98,13 +107,30 @@ export default function App() {
 
         {showExport && plan && <ExportPanel onClose={() => setShowExport(false)} />}
 
-        {configured && !loading && !plan && !error && <CreatePlan act={act} />}
+        {configured && !loading && !plan && !error && <CreatePlan act={act} onCreated={choosePlan} />}
+
+        {plan && (
+          <nav className="plan-tabs" aria-label="계획 고르기">
+            {plans.map((p) => {
+              const col = planColor(plans, p.id);
+              const on = p.id === plan.id;
+              return (
+                <button key={p.id} className={on ? 'plan-tab on' : 'plan-tab'} aria-pressed={on} onClick={() => choosePlan(p.id)}
+                  style={{ '--pc': col.c, '--pbg': col.bg }}>
+                  <span className="dot" style={{ background: col.c }} aria-hidden="true" />{p.title}
+                </button>
+              );
+            })}
+            <button className="plan-tab add" aria-expanded={addingPlan} onClick={() => setAddingPlan((a) => !a)}>+ 새 계획</button>
+          </nav>
+        )}
+        {plan && addingPlan && <CreatePlan act={act} heading="새 계획 세우기" onCreated={choosePlan} onCancel={() => setAddingPlan(false)} />}
 
         {plan && view === 'day' && (
-          <DayPage plan={plan} data={data} date={date} setDate={setDate} entryByDate={entryByDate} act={act} notify={notify} openBook={openBook} />
+          <DayPage plan={plan} plans={plans} data={data} date={date} setDate={setDate} entryByDate={entryByDate} act={act} notify={notify} openBook={openBook} />
         )}
         {plan && view === 'book' && (
-          <PlanBook plan={plan} data={data} version={version} act={act} notify={notify} focus={bookFocus} setFocus={setBookFocus}
+          <PlanBook plan={plan} plans={plans} data={data} version={version} act={act} notify={notify} focus={bookFocus} setFocus={setBookFocus}
             goDay={(d) => { setDate(d); setView('day'); }} />
         )}
 

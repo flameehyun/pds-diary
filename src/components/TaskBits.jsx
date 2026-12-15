@@ -5,7 +5,9 @@ import { PRIORITIES } from './CreatePlan.jsx';
 
 const toTags = (s) => [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))];
 
-export function TaskForm({ planId, initial, defaultDue, act, onDone }) {
+// plans를 넘기면(오늘 페이지) 어느 계획의 할 일인지 고를 수 있어요.
+export function TaskForm({ planId, plans, initial, defaultDue, act, onDone }) {
+  const [pid, setPid] = useState(initial?.plan_id ?? planId);
   const [f, setF] = useState(() => initial
     ? { title: initial.title, due_date: initial.due_date, priority: initial.priority, tags: initial.tags.join(', '), estimated_minutes: String(initial.estimated_minutes) }
     : { title: '', due_date: defaultDue, priority: '보통', tags: '', estimated_minutes: '60' });
@@ -16,8 +18,8 @@ export function TaskForm({ planId, initial, defaultDue, act, onDone }) {
     if (!f.title.trim() || !(Number(f.estimated_minutes) > 0)) return;
     const body = { ...f, tags: toTags(f.tags) };
     const ok = initial
-      ? await act(() => api.updateTask(initial.id, body), '할 일을 고쳤어요.')
-      : await act(() => api.createTask(planId, body), '할 일을 적었어요.');
+      ? await act(() => api.updateTask(initial.id, { ...body, plan_id: pid }), '할 일을 고쳤어요.')
+      : await act(() => api.createTask(pid, body), '할 일을 적었어요.');
     if (ok !== undefined) onDone?.();
     if (!initial) setF({ ...f, title: '', tags: '' });
   };
@@ -29,6 +31,9 @@ export function TaskForm({ planId, initial, defaultDue, act, onDone }) {
 
   return (
     <form className="row-form" onSubmit={submit}>
+      {plans?.length > 1 && (
+        <label className="field">계획<select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>{plans.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
+      )}
       <label className="field grow">할 일<input className="input" value={f.title} onChange={set('title')} maxLength={200} required placeholder="예: 의사결정나무 실습" /></label>
       <label className="field">마감일<input className="input" type="date" value={f.due_date} onChange={set('due_date')} required /></label>
       <label className="field">우선순위<select className="input" value={f.priority} onChange={set('priority')}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></label>
