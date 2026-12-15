@@ -1,0 +1,153 @@
+{
+  "schema": "pds-schema-v2",
+  "description": "Plan-Do-See 다이어리 T06의 실제 DB 구조, 관계, 날짜 규칙, 집계 규칙. 원본 SQL은 supabase/schema.sql.",
+  "database": "Supabase (PostgreSQL)",
+  "date_rules": {
+    "timezone": "Asia/Seoul",
+    "timestamps": "timestamptz는 UTC로 저장하고 화면에서는 Asia/Seoul로 바꿔 표시한다. 클라이언트는 '+09:00'을 붙인 ISO 문자열로 보낸다.",
+    "dates": "date 칼럼(due_date, review_date, entry_date, period_start, period_end, from_due, to_due)은 서울 시간 기준 달력 날짜이며 시간대 정보가 없다. 형식은 YYYY-MM-DD.",
+    "today": "오늘 = (now() at time zone 'Asia/Seoul')::date. 브라우저 시간대가 아니라 DB에서 계산한다.",
+    "day_boundary": "하루는 서울 시간 00:00에 바뀐다. 어느 날의 실행 기록 = started_at이 [그날 00:00+09:00, 다음날 00:00+09:00) 안에 있는 기록.",
+    "units": "시간 값(estimated_minutes, actual_minutes, diff_minutes)은 모두 분 단위 정수."
+  },
+  "tables": {
+    "plans": {
+      "purpose": "현재 계획. 고칠 때마다 plan_revisions에 새 버전이 쌓인다.",
+      "columns": {
+        "id": "uuid, PK",
+        "title": "text, 1~200자",
+        "period_start": "date",
+        "period_end": "date, period_start 이상",
+        "priority": "text, 높음|보통|낮음",
+        "success_criteria": "text, 1~500자",
+        "estimated_minutes": "integer > 0",
+        "current_version": "integer, 1부터 시작",
+        "created_at": "timestamptz",
+        "updated_at": "timestamptz"
+      }
+    },
+    "plan_revisions": {
+      "purpose": "계획 수정 이력. 추가만 하고 고치거나 지우지 않는다(RLS에 update/delete 정책 없음). version 1 = 최초 계획.",
+      "columns": {
+        "id": "uuid, PK",
+        "plan_id": "uuid, FK plans.id",
+        "version": "integer, (plan_id, version) 유니크",
+        "title|period_start|period_end|priority|success_criteria|estimated_minutes": "그 버전 시점의 계획 값 전체",
+        "reason": "text, 바꾼 이유",
+        "review_id": "uuid null, FK reviews.id. 회고 개선점으로 바꾼 경우 그 회고",
+        "created_at": "timestamptz"
+      }
+    },
+    "tasks": {
+      "purpose": "계획에 속한 할 일. 삭제는 deleted_at에 시각을 적는 방식(소프트 삭제).",
+      "columns": {
+        "id": "uuid, PK",
+        "no": "bigint identity, 화면 표시용 번호(T-번호)이자 정렬 보조 기준",
+        "plan_id": "uuid, FK plans.id",
+        "title": "text, 1~200자",
+        "due_date": "date",
+        "priority": "text, 높음|보통|낮음",
+        "tags": "text[]",
+        "estimated_minutes": "integer > 0",
+        "partial": "boolean, △ 일부만 함 표시. 완료로 세지 않는다",
+        "deleted_at": "timestamptz null",
+        "created_at": "timestamptz",
+        "updated_at": "timestamptz"
+      }
+    },
+    "task_postpones": {
+      "purpose": "미룬 기록. 마감일을 바꿀 때 원래 날짜를 남긴다.",
+      "columns": { "id": "uuid, PK", "task_id": "uuid, FK tasks.id", "from_due": "date", "to_due": "date", "created_at": "timestamptz" }
+    },
+    "executions": {
+      "purpose": "실행 기록. 계획·할 일 값을 바꾸지 않고 새 줄로만 쌓인다.",
+      "columns": {
+        "id": "uuid, PK",
+        "no": "bigint identity, 화면 표시용 번호(E-번호)",
+        "task_id": "uuid, FK tasks.id",
+        "started_at": "timestamptz",
+        "ended_at": "timestamptz, started_at보다 뒤",
+        "actual_minutes": "integer, (ended_at - started_at)을 분으로 바꾼 생성 칼럼",
+        "blocker": "text null, 막힘 사유",
+        "created_at": "timestamptz"
+      }
+    },
+    "completions": {
+      "purpose": "완료 기록. 완료 취소는 canceled_at을 채우고 지우지 않는다.",
+      "columns": {
+        "id": "uuid, PK",
+        "no": "bigint identity",
+        "task_id": "uuid, FK tasks.id",
+        "idempotency_key": "text, UNIQUE. 같은 요청이 두 번 와도 한 건만 저장",
+        "completed_at": "timestamptz",
+        "canceled_at": "timestamptz null"
+      },
+      "constraints": ["UNIQUE(idempotency_key)", "UNIQUE(task_id) WHERE canceled_at IS NULL — 할 일당 유효한 완료 1건"]
+    },
+    "reviews": {
+      "purpose": "회고. 개선점 한 줄을 다음 계획 버전에 반영한다.",
+      "columns": {
+        "id": "uuid, PK",
+        "no": "bigint identity, 화면 표시용 번호(R-번호)",
+        "plan_id": "uuid, FK plans.id",
+        "review_date": "date",
+        "body": "text, 회고 글",
+        "improvement": "text, 다음 계획에 반영할 개선점 한 줄",
+        "applied_version": "integer, 반영된 plan_revisions.version",
+        "created_at": "timestamptz"
+      }
+    },
+    "day_entries": {
+      "purpose": "날짜별 기분과 일기.",
+      "columns": { "entry_date": "date, PK", "mood": "text null, clear|calm|focus|tired", "diary": "text", "updated_at": "timestamptz" }
+    },
+    "keywords": {
+      "purpose": "그날 배운 핵심 키워드와 한 줄 정리.",
+      "columns": { "id": "uuid, PK", "entry_date": "date", "word": "text, 1~100자", "note": "text", "created_at": "timestamptz" }
+    },
+    "ddays": {
+      "purpose": "시험일·수료일 같은 목표 날짜. 하루 페이지 위쪽에 남은 날을 보여 준다.",
+      "columns": { "id": "uuid, PK", "title": "text, 1~60자", "target_date": "date (서울 날짜)", "created_at": "timestamptz" },
+      "rule": "남은 날 = target_date - 보고 있는 날짜. 0이면 D-DAY, 지나면 D+n"
+    }
+  },
+  "relations": [
+    "plans 1 : N plan_revisions",
+    "plans 1 : N tasks",
+    "plans 1 : N reviews",
+    "reviews 1 : 0..1 plan_revisions (review_id)",
+    "tasks 1 : N executions",
+    "tasks 1 : N completions (유효한 완료는 최대 1)",
+    "tasks 1 : N task_postpones",
+    "day_entries / keywords 는 날짜(entry_date)로 하루 페이지에 묶인다"
+  ],
+  "views_and_functions": {
+    "task_status": "tasks + is_done, is_late, has_blocker, actual_minutes, postpone_count, original_due",
+    "review_summary(plan_id)": "회고 집계 JSON",
+    "create_plan": "계획 + v1 이력 저장",
+    "revise_plan": "계획 수정 + 새 버전 이력 저장 (계획 ID 유지)",
+    "save_review": "회고 저장 + 개선점을 새 계획 버전에 반영",
+    "complete_task(task_id, idempotency_key)": "중복이면 {status: duplicate}",
+    "cancel_completion(task_id)": "유효한 완료에 canceled_at 기록",
+    "postpone_task(task_id, to_due)": "미룬 기록 저장 + 마감일 변경"
+  },
+  "aggregation_rules": {
+    "scope": "해당 계획의 tasks 중 deleted_at IS NULL",
+    "planned": "대상 할 일 수",
+    "done": "그중 유효한 완료 기록이 있는 할 일 수",
+    "late": "미완료이면서 due_date < 서울 기준 오늘인 할 일 수 (완료한 할 일은 제외)",
+    "blocked": "막힘 사유(공백 제외)가 있는 실행 기록이 하나 이상인 할 일 수",
+    "estimated_minutes": "대상 할 일 estimated_minutes 합, 없으면 0",
+    "actual_minutes": "대상 할 일 실행 기록 actual_minutes 합, 없으면 0",
+    "diff_minutes": "actual_minutes - estimated_minutes",
+    "evidence": "각 집계 값을 누르면 task_status 뷰에서 같은 조건으로 조회한 목록을 보여 준다"
+  },
+  "access": {
+    "t06": "로그인 없음. anon에 읽기·쓰기 정책을 열어 둔다. 브라우저에는 anon(publishable) 키만 쓴다. service_role 키는 코드·배포 파일·Git 어디에도 넣지 않는다.",
+    "t07_plan": "각 표에 user_id(auth.uid()) 추가, RLS를 user_id = auth.uid()로 교체"
+  },
+  "export_format": {
+    "file": "pds-export-YYYY-MM-DD.json",
+    "keys": ["schema", "exported_at", "timezone", "time_unit", "plans", "plan_revisions", "tasks", "task_postpones", "executions", "completions", "reviews", "day_entries", "keywords", "ddays"]
+  }
+}

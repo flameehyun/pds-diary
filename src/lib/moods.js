@@ -1,0 +1,18 @@
+// 그날 기분이 페이지 전체의 중심색을 정합니다. (하늘 · 네이비 · 보라 · 회청)
+export const MOODS = [
+  { id: 'clear', name: '맑음', main: '#2F7FD0', tint: '#E3F0FC', glow: '#BFDDF8' },
+  { id: 'calm', name: '차분', main: '#2B3E7A', tint: '#E5E9F5', glow: '#C5CEEA' },
+  { id: 'focus', name: '집중', main: '#6A4FD8', tint: '#EEEAFC', glow: '#D4CBF6' },
+  { id: 'tired', name: '지침', main: '#5B6782', tint: '#ECEEF3', glow: '#D3D8E3' },
+];
+
+export const moodOf = (id) => MOODS.find((m) => m.id === id) ?? MOODS[0];
+
+// 하루 페이지 구역별 색 (중심색과 별개로 고정)
+export const SECTION_COLORS = {
+  Plan: { c: '#2F7FD0', bg: '#E3F0FC' },
+  Do: { c: '#6A4FD8', bg: '#EEEAFC' },
+  Note: { c: '#1F8FB3', bg: '#DFF3F9' },
+  See: { c: '#2B3E7A', bg: '#E5E9F5' },
+  Diary: { c: '#8A5CC2', bg: '#F3ECFA' },
+};
