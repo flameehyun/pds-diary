@@ -98,8 +98,8 @@
       }
     },
     "day_entries": {
-      "purpose": "날짜별 기분과 일기.",
-      "columns": { "entry_date": "date, PK", "mood": "text null, clear|calm|focus|tired", "diary": "text", "updated_at": "timestamptz" }
+      "purpose": "날짜별 기분·날씨·컨디션과 일기.",
+      "columns": { "entry_date": "date, PK", "mood": "text null, clear|calm|focus|tired", "weather": "text null, sunny|partly|cloudy|rain|snow", "condition": "text null, great|good|okay|tired|sick", "diary": "text", "updated_at": "timestamptz" }
     },
     "keywords": {
       "purpose": "그날 배운 핵심 키워드와 한 줄 정리.",

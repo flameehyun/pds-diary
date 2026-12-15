@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../lib/api.js';
 import { addDays, dayLabel, kstISO, longTitle, minutesBetween, monthCells, shortDate, toKstDate, toKstTime, todayKST } from '../lib/date.js';
-import { MOODS, SECTION_COLORS, moodOf, planColor } from '../lib/moods.js';
+import { CONDITIONS, MOODS, SECTION_COLORS, WEATHERS, moodOf, planColor, weatherOf } from '../lib/moods.js';
 import { CheckButton, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
 import StudyBoard from './StudyBoard.jsx';
 
@@ -31,6 +31,7 @@ function Calendar({ date, setDate, recorded, entryByDate }) {
               className={`cal-day${d === date ? ' sel' : ''}${d === today ? ' today' : ''}`}
               style={has ? { background: m ? m.tint : '#F1F2F4' } : undefined}>
               <span>{Number(d.slice(8))}</span>
+              {weatherOf(entryByDate[d]?.weather) && <span className="cal-wx" aria-hidden="true">{weatherOf(entryByDate[d].weather).icon}</span>}
               <span className="dot" style={{ background: has ? (m ? m.main : '#9AA1AF') : 'transparent' }} aria-hidden="true" />
             </button>
           );
@@ -125,6 +126,8 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
     act(() => api.upsertDayEntry({ entry_date: date, diary }), '일기를 저장했어요.');
   };
   const setMood = (id) => act(() => api.upsertDayEntry({ entry_date: date, mood: id }));
+  // 같은 걸 다시 누르면 선택을 지웁니다.
+  const setDayField = (field, id) => act(() => api.upsertDayEntry({ entry_date: date, [field]: entry?.[field] === id ? null : id }));
 
   return (
     <div className="stack">
@@ -141,13 +144,40 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
             </div>
             <button className="round" onClick={() => setDate(addDays(date, 1))} aria-label="다음 날">›</button>
           </div>
-          <div className="chips" role="radiogroup" aria-label="이날 기분">
-            {MOODS.map((m) => (
-              <button key={m.id} role="radio" aria-checked={entry?.mood === m.id} onClick={() => setMood(m.id)}
-                className={entry?.mood === m.id ? 'chip on' : 'chip'} style={entry?.mood === m.id ? { borderColor: m.main, background: m.tint } : undefined}>
-                <span className="dot" style={{ background: m.main }} aria-hidden="true" />{m.name}
-              </button>
-            ))}
+          <div className="day-meta">
+            <div className="meta-row">
+              <span className="meta-label">기분</span>
+              <div className="chips" role="radiogroup" aria-label="이날 기분 (페이지 색이 바뀌어요)">
+                {MOODS.map((m) => (
+                  <button key={m.id} role="radio" aria-checked={entry?.mood === m.id} onClick={() => setMood(m.id)}
+                    className={entry?.mood === m.id ? 'chip on' : 'chip'} style={entry?.mood === m.id ? { borderColor: m.main, background: m.tint } : undefined}>
+                    <span className="dot" style={{ background: m.main }} aria-hidden="true" />{m.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="meta-row">
+              <span className="meta-label">날씨</span>
+              <div className="chips" role="radiogroup" aria-label="이날 날씨">
+                {WEATHERS.map((w) => (
+                  <button key={w.id} role="radio" aria-checked={entry?.weather === w.id} onClick={() => setDayField('weather', w.id)}
+                    className={entry?.weather === w.id ? 'chip on' : 'chip'}>
+                    <span aria-hidden="true">{w.icon}</span>{w.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="meta-row">
+              <span className="meta-label">컨디션</span>
+              <div className="chips" role="radiogroup" aria-label="이날 컨디션">
+                {CONDITIONS.map((c) => (
+                  <button key={c.id} role="radio" aria-checked={entry?.condition === c.id} onClick={() => setDayField('condition', c.id)}
+                    className={entry?.condition === c.id ? 'chip on' : 'chip'}>
+                    <span aria-hidden="true">{c.icon}</span>{c.name}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </header>
 
