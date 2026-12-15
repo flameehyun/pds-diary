@@ -117,8 +117,9 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
 
   // 완료 버튼 연속 두 번: 같은 키로 요청 두 개를 동시에 보냅니다.
   const doubleClick = async () => {
-    const t = taskById[testId] ?? planTasks.find((x) => !x.is_done);
-    if (!t) { notify('진행 중인 할 일이 없어요.'); return; }
+    // 실수로 다른 할 일이 완료되지 않도록, 시험할 할 일을 직접 고른 경우에만 보냅니다.
+    const t = taskById[testId];
+    if (!t || t.is_done) { notify('시험할 할 일을 먼저 골라 주세요.'); return; }
     const key = keyFor(t.id);
     const before = s.done;
     const results = await act(() => Promise.all([api.completeTask(t.id, key), api.completeTask(t.id, key)]));
@@ -257,15 +258,15 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
           {tab === 'completions' && (
             <>
               <h2 className="serif h2">완료 기록과 중복 방지</h2>
-              <p className="small">완료 요청마다 멱등성 키를 붙여요. 같은 키는 DB 유니크 제약으로 한 번만 저장되고, 할 일 하나에 유효한 완료는 하나만 있어요. 완료 수는 이 기록에서 세요.</p>
+              <p className="small">고른 할 일은 실제로 완료 처리돼요. 끝낸 일로 시험하세요. 완료 요청마다 멱등성 키를 붙여요. 같은 키는 DB 유니크 제약으로 한 번만 저장되고, 할 일 하나에 유효한 완료는 하나만 있어요. 완료 수는 이 기록에서 세요.</p>
               <div className="row-form">
                 <label className="field grow">시험할 할 일
                   <select className="input" value={testId} onChange={(e) => setTestId(e.target.value)}>
-                    <option value="">진행 중인 첫 할 일</option>
+                    <option value="">할 일을 고르세요 (실제로 끝낸 일로)</option>
                     {planTasks.filter((t) => !t.is_done).map((t) => <option key={t.id} value={t.id}>T-{t.no} {t.title}</option>)}
                   </select>
                 </label>
-                <button className="btn btn-primary" onClick={doubleClick}>완료 요청 두 번 동시에 보내기</button>
+                <button className="btn btn-primary" onClick={doubleClick} disabled={!testId}>완료 요청 두 번 동시에 보내기</button>
               </div>
               {testLog.length > 0 && <div className="log">{testLog.map((l) => <p key={l}>{l}</p>)}</div>}
               <div className="scroll-x">
