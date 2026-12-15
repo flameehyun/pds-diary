@@ -7,3 +7,4 @@ alter table day_entries add column if not exists condition text
 
 -- Data API가 새 칸을 바로 알아보도록 스키마를 다시 읽게 합니다.
 notify pgrst, 'reload schema';
+ㅇ

@@ -84,3 +84,30 @@ export function taskMeta(t) {
   if (t.postpone_count > 0) bits.push(`미룸 ${t.postpone_count}회 (원래 ${shortDate(t.original_due)})`);
   return bits.join(' · ');
 }
+
+// 할 일 코멘트: 체크만 하고 끝내지 않고, 한 일에 대한 메모를 남깁니다.
+export function TaskComment({ task, act }) {
+  const saved = task.comment ?? '';
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(saved);
+  const save = async (e) => {
+    e.preventDefault();
+    const r = await act(() => api.setTaskComment(task.id, text), text.trim() ? '코멘트를 남겼어요.' : '코멘트를 지웠어요.');
+    if (r !== undefined) setOpen(false);
+  };
+  if (open) {
+    return (
+      <form className="comment-form" onSubmit={save}>
+        <textarea className="input comment-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} autoFocus
+          aria-label={`T-${task.no} 코멘트`} placeholder="어떻게 했는지, 다음엔 뭘 할지, 느낀 점을 자유롭게" />
+        <div className="row-form">
+          <button className="btn btn-primary" type="submit">저장</button>
+          <button className="btn" type="button" onClick={() => { setText(saved); setOpen(false); }}>취소</button>
+        </div>
+      </form>
+    );
+  }
+  return saved
+    ? <button className="comment" onClick={() => { setText(saved); setOpen(true); }} aria-label={`T-${task.no} 코멘트 고치기`}><span aria-hidden="true">💬</span><span className="comment-text">{saved}</span></button>
+    : <button className="comment-add" onClick={() => { setText(''); setOpen(true); }}>💬 코멘트 남기기</button>;
+}

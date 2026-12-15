@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { dayLabel, daysBetween, todayKST, toKstDate, toKstTime } from '../lib/date.js';
 import { planColor } from '../lib/moods.js';
 import { PlanFields } from './CreatePlan.jsx';
-import { CheckButton, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
+import { CheckButton, TaskComment, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
 
 const dLabel = (n) => (n > 0 ? `D-${n}` : n === 0 ? 'D-DAY' : `끝난 지 ${-n}일`);
 
@@ -192,6 +192,7 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
                         <div className="grow">
                           <p className={t.is_done ? 'task-title done' : 'task-title'}>{t.title}</p>
                           <p className="small muted">T-{t.no} · 마감 {dayLabel(t.due_date)}{t.is_late && <strong className="warn"> (지연)</strong>} · {taskMeta(t)}</p>
+                          <TaskComment key={t.id + (t.comment ?? '')} task={t} act={act} />
                         </div>
                         <div className="row-actions">
                           <button className="btn" onClick={() => goDay(t.due_date)}>그날 페이지</button>

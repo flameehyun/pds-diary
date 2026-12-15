@@ -40,7 +40,7 @@
     },
     "tasks": {
       "purpose": "계획에 속한 할 일. 삭제는 deleted_at에 시각을 적는 방식(소프트 삭제).",
-      "columns": {
+      "columns": { "comment": "text, 0~1000자, 한 일에 대한 메모",
         "id": "uuid, PK",
         "no": "bigint identity, 화면 표시용 번호(T-번호)이자 정렬 보조 기준",
         "plan_id": "uuid, FK plans.id",

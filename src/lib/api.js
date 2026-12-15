@@ -76,6 +76,9 @@ export const updateTask = (id, t) =>
 export const softDeleteTask = (id) =>
   run(supabase.from('tasks').update({ deleted_at: new Date().toISOString() }).eq('id', id));
 
+export const setTaskComment = (id, comment) =>
+  run(supabase.from('tasks').update({ comment: comment.trim(), updated_at: new Date().toISOString() }).eq('id', id));
+
 export const setPartial = (id, partial) =>
   run(supabase.from('tasks').update({ partial, updated_at: new Date().toISOString() }).eq('id', id));
 

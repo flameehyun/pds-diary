@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import * as api from '../lib/api.js';
 import { addDays, dayLabel, kstISO, longTitle, minutesBetween, monthCells, shortDate, toKstDate, toKstTime, todayKST } from '../lib/date.js';
 import { CONDITIONS, MOODS, SECTION_COLORS, WEATHERS, moodOf, planColor, weatherOf } from '../lib/moods.js';
-import { CheckButton, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
+import { CheckButton, TaskComment, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
 import StudyBoard from './StudyBoard.jsx';
 
 // 기본은 이번 주 한 줄만, 버튼을 누르면 한 달 전체가 펼쳐집니다.
@@ -193,6 +193,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
                   <div className="grow">
                     <p className={t.is_done ? 'task-title done' : 'task-title'}><PlanTag plans={plans} id={t.plan_id} />{t.title}</p>
                     <p className="small muted">T-{t.no} · {taskMeta(t)}{t.due_date < date && !t.is_done && <strong className="warn"> · 밀린 일 (마감 {shortDate(t.due_date)})</strong>}</p>
+                    <TaskComment key={t.id + (t.comment ?? '')} task={t} act={act} />
                   </div>
                   <div className="row-actions">
                     <button className={t.partial && !t.is_done ? 'tri on' : 'tri'} aria-pressed={t.partial && !t.is_done} aria-label="일부만 함 (세모)" disabled={t.is_done}
