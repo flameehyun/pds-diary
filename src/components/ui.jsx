@@ -1,6 +1,20 @@
 // 여러 화면에서 같이 쓰는 작은 표시들입니다.
 import { SECTION_COLORS, planColor } from '../lib/moods.js';
 
+// 우선순위 4단계: 긴급(오늘 당장) → 높음 → 보통 → 낮음
+export const PRIORITIES = ['긴급', '높음', '보통', '낮음'];
+
+// 우선순위 색 배지 (긴급 빨강 · 높음 주황 · 보통 파랑 · 낮음 회색)
+export function PrioBadge({ value }) {
+  const i = PRIORITIES.indexOf(value);
+  if (i < 0) return null;
+  return (
+    <span className={`prio prio-${i}`} title={`우선순위 ${value}`}>
+      {value}
+    </span>
+  );
+}
+
 // 입력 칸 옆의 필수 / 선택 표시
 export const Req = () => <em className="req">필수</em>;
 export const Opt = () => <em className="opt">선택</em>;

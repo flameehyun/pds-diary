@@ -1178,9 +1178,18 @@ details > summary {
 /* 우선순위 4단계 배지 */
 .prio {
   display: inline-block;
-  padding: 1px 9px;
+  padding: 1px 8px;
+  margin-right: 6px;
   border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  vertical-align: 2px;
+  text-decoration: none;
+}
+.hero-info .prio {
   font-size: 13px;
+  margin-right: 0;
 }
 .prio-0 {
   background: #fde3e3;

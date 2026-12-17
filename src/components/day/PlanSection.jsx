@@ -3,7 +3,7 @@ import * as api from '../../lib/api.js';
 import { addDays, dayLabel, shortDate } from '../../lib/date.js';
 import { planColor } from '../../lib/moods.js';
 import { CheckButton, TaskComment, TaskForm, taskMeta, useCompletion } from '../TaskBits.jsx';
-import { ChipGroup, PlanTag, SectionHead } from '../ui.jsx';
+import { ChipGroup, PlanTag, PrioBadge, SectionHead } from '../ui.jsx';
 
 // Plan 구역: 지난 회고의 다짐, 분야별로 거를 수 있는 오늘 할 일, 할 일 적기
 export default function PlanSection({ date, plan, plans, reviews, dayTasks, act, notify }) {
@@ -91,6 +91,7 @@ function TaskRow({ t, date, plans, act, onToggle, onEdit }) {
       <CheckButton task={t} onToggle={onToggle} />
       <div className="grow">
         <p className={t.is_done ? 'task-title done' : 'task-title'}>
+          <PrioBadge value={t.priority} />
           <PlanTag plans={plans} id={t.plan_id} />
           {t.title}
         </p>

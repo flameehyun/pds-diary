@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { addDays, dayLabel, fmtMinutes, toKstDate, toKstTime, todayKST } from '../lib/date.js';
 import { conditionOf, moodOf, planColor, weatherOf } from '../lib/moods.js';
-import { PlanTag } from './ui.jsx';
+import { PlanTag, PrioBadge } from './ui.jsx';
 
 // 누적 기록: 분야별로 쌓인 시간·끝낸 일, 공부 잔디, 날짜별로 내가 한 일을 한 화면에 모아 봅니다.
 const WEEKS = 12;
@@ -216,7 +216,7 @@ export default function History({ plans, data, goDay }) {
                         <span className={`tstat ${st[0]}`}>{st[1]}</span>
                         <div className="grow">
                           <p className={t.is_done ? 'task-title done' : ''}>
-                            T-{t.no} {t.title}
+                            <PrioBadge value={t.priority} /> T-{t.no} {t.title}
                           </p>
                           <p className="small muted">
                             마감 {dayLabel(t.due_date)} · 예상 {t.estimated_minutes}분 · 실제 {t.actual_minutes}분

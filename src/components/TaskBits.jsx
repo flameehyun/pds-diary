@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Opt, Req } from './ui.jsx';
 import * as api from '../lib/api.js';
 import { shortDate } from '../lib/date.js';
-import { PRIORITIES } from './CreatePlan.jsx';
+import { PRIORITIES } from './ui.jsx';
 
 const toTags = (s) => [
   ...new Set(
@@ -175,7 +175,7 @@ export function CheckButton({ task, onToggle }) {
 }
 
 export function taskMeta(t) {
-  const bits = [`우선순위 ${t.priority}`, `예상 ${t.estimated_minutes}분`, `실제 ${t.actual_minutes}분`];
+  const bits = [`예상 ${t.estimated_minutes}분`, `실제 ${t.actual_minutes}분`];
   if (t.tags.length) bits.push(t.tags.map((x) => `#${x}`).join(' '));
   if (t.partial && !t.is_done) bits.push('△ 일부만 함');
   if (t.postpone_count > 0) bits.push(`미룸 ${t.postpone_count}회 (원래 ${shortDate(t.original_due)})`);
