@@ -3,6 +3,8 @@ import { SECTION_COLORS, planColor } from '../lib/moods.js';
 
 // 우선순위 4단계: 긴급(오늘 당장) → 높음 → 보통 → 낮음
 export const PRIORITIES = ['긴급', '높음', '보통', '낮음'];
+// 정렬용 순위: 긴급 0 … 낮음 3 (모르는 값은 맨 뒤)
+export const prioRank = (p) => (PRIORITIES.includes(p) ? PRIORITIES.indexOf(p) : PRIORITIES.length);
 
 // 우선순위 색 배지 (긴급 빨강 · 높음 주황 · 보통 파랑 · 낮음 회색)
 export function PrioBadge({ value }) {

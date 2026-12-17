@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { toKstDate, todayKST } from '../lib/date.js';
 import StudyBoard from './StudyBoard.jsx';
 import TimeTable from './TimeTable.jsx';
+import { prioRank } from './ui.jsx';
 import Calendar from './day/Calendar.jsx';
 import DayHeader from './day/DayHeader.jsx';
 import DoSection from './day/DoSection.jsx';
@@ -30,7 +31,14 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
   const isToday = date === todayKST();
   const dayTasks = data.tasks
     .filter((t) => t.due_date === date || (isToday && t.is_late))
-    .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.no - b.no);
+    // 안 끝낸 일 먼저 → 우선순위(긴급→낮음) → 마감일 → 번호
+    .sort(
+      (a, b) =>
+        Number(a.is_done) - Number(b.is_done) ||
+        prioRank(a.priority) - prioRank(b.priority) ||
+        a.due_date.localeCompare(b.due_date) ||
+        a.no - b.no,
+    );
   const dayExecs = data.executions
     .filter((e) => toKstDate(e.started_at) === date && taskById[e.task_id])
     .sort((a, b) => a.started_at.localeCompare(b.started_at));
