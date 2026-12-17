@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configured } from './lib/supabase.js';
 import * as api from './lib/api.js';
-import { dowOf, todayKST } from './lib/date.js';
-import { DiaryLogo, MoonIcon, SunIcon } from './components/icons.jsx';
+import { todayKST } from './lib/date.js';
+import SeoulClock from './components/SeoulClock.jsx';
+import { DiaryLogo } from './components/icons.jsx';
 import { moodOf, planColor } from './lib/moods.js';
 import CreatePlan from './components/CreatePlan.jsx';
 import DayPage from './components/DayPage.jsx';
@@ -181,9 +182,6 @@ export default function App() {
               <p className="eyebrow">PLAN · DO · SEE</p>
               <p className="brand">{view === 'book' && plan ? plan.title : '나의 계획 일지'}</p>
             </div>
-            <span className="date-stamp">
-              {todayKST().replaceAll('-', '. ')} {dowOf(todayKST())}
-            </span>
           </div>
           <div className="top-right">
             {plan && (
@@ -203,14 +201,17 @@ export default function App() {
                 </button>
               </nav>
             )}
-            <button
-              className="theme-btn"
-              onClick={toggleTheme}
-              aria-label={theme === 'night' ? '낮 모드로 바꾸기' : '밤 모드로 바꾸기'}
-              title={theme === 'night' ? '낮 모드 (모눈 노트)' : '밤 모드 (나이트 플래너)'}
-            >
-              {theme === 'night' ? <SunIcon /> : <MoonIcon />}
-            </button>
+            <SeoulClock className="top-clock" />
+            <div className="theme-switch" role="group" aria-label="화면 밝기">
+              {[
+                ['day', '낮'],
+                ['night', '밤'],
+              ].map(([k, label]) => (
+                <button key={k} aria-pressed={theme === k} onClick={() => theme !== k && toggleTheme()}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </header>
@@ -311,7 +312,10 @@ export default function App() {
           />
         )}
 
-        <p className="foot muted">시각은 UTC로 저장해 서울 시간으로 표시하고, 시간 값은 모두 분 단위 정수입니다.</p>
+        <footer className="foot">
+          <SeoulClock />
+          <p>시각은 UTC로 저장해 서울 시간으로 표시하고, 시간 값은 모두 분 단위 정수입니다.</p>
+        </footer>
       </div>
       {toast && (
         <div className="toast" role="status">

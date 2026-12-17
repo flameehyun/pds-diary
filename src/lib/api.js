@@ -82,8 +82,13 @@ export const SORTS = {
 };
 
 // 검색·필터·정렬은 서버(DB)에서 처리합니다. 정렬 키가 같으면 보조 기준으로 순서를 고정합니다.
-export function fetchTasks(planId, { q, status, tag, sort }) {
-  let query = supabase.from('task_status').select('*').eq('plan_id', planId).is('deleted_at', null);
+// 조건별 조회. scope: 'all'(모든 분야) 또는 분야 id, prio: 우선순위, from/to: 마감일 범위(YYYY-MM-DD)
+export function fetchTasks(planId, { q, status, tag, sort, scope, prio, from, to }) {
+  let query = supabase.from('task_status').select('*').is('deleted_at', null);
+  if (scope !== 'all') query = query.eq('plan_id', scope || planId);
+  if (prio && prio !== 'all') query = query.eq('priority', prio);
+  if (from) query = query.gte('due_date', from);
+  if (to) query = query.lte('due_date', to);
   const s = cleanSearch(q);
   if (s) query = query.or(`title.ilike.*${s}*,tags.cs.{${s}}`);
   if (tag && tag !== 'all') query = query.contains('tags', [tag]);

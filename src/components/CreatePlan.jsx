@@ -3,7 +3,8 @@ import { Req } from './ui.jsx';
 import * as api from '../lib/api.js';
 import { todayKST, addDays } from '../lib/date.js';
 
-export const PRIORITIES = ['높음', '보통', '낮음'];
+// 우선순위 4단계: 긴급(오늘 당장) → 높음 → 보통 → 낮음
+export const PRIORITIES = ['긴급', '높음', '보통', '낮음'];
 
 export function PlanFields({ value, onChange }) {
   const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });

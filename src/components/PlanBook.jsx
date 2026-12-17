@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Req } from './ui.jsx';
+import { PlanTag, Req } from './ui.jsx';
 import * as api from '../lib/api.js';
-import { dayLabel, daysBetween, todayKST, toKstDate, toKstTime } from '../lib/date.js';
+import { addDays, dayLabel, daysBetween, fmtMinutes, shortDate, todayKST, toKstDate, toKstTime } from '../lib/date.js';
 import { planColor } from '../lib/moods.js';
-import { PlanFields } from './CreatePlan.jsx';
+import { PlanFields, PRIORITIES } from './CreatePlan.jsx';
 import { CheckButton, TaskComment, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
 
 const dLabel = (n) => (n > 0 ? `D-${n}` : n === 0 ? 'D-DAY' : `끝난 지 ${-n}일`);
@@ -64,33 +64,87 @@ function PlanHero({ plan, col, s, act }) {
     );
   }
   return (
-    <section className="hero" id="plan" style={{ '--pc': col.c, '--pc2': col.c2 }}>
-      <div className="split">
-        <div className="chips">
-          <span className="pill">v{plan.current_version}</span>
-          <span className="pill">우선순위 {plan.priority}</span>
-          <span className="pill">{dLabel(left)}</span>
+    <section className="hero" id="plan" style={{ '--pc': col.c }}>
+      <div className="hero-head">
+        <div>
+          <p className="hero-kicker">
+            계획 노트 · v{plan.current_version} · {dLabel(left)}
+          </p>
+          <h1 className="hero-title">{plan.title}</h1>
         </div>
-        <button className="btn hero-btn" onClick={() => setEdit({ ...plan })}>
+        <button className="btn" onClick={() => setEdit({ ...plan })}>
           계획 고치기
         </button>
       </div>
-      <h1 className="serif hero-title">{plan.title}</h1>
-      <p className="hero-sub">
-        {plan.period_start} ~ {plan.period_end} · 예상 {plan.estimated_minutes}분
-      </p>
-      <p className="hero-goal">
-        <span>성공 기준</span>
-        {plan.success_criteria}
-      </p>
-      <div className="hero-bar" role="img" aria-label={`할 일 ${planned}개 중 ${done}개 완료`}>
-        <div style={{ width: `${pct}%` }} />
+      <dl className="hero-info">
+        <div>
+          <dt>ID</dt>
+          <dd title={plan.id}>{plan.no ? `P-${plan.no}` : plan.id.slice(0, 8)}</dd>
+        </div>
+        <div>
+          <dt>기간</dt>
+          <dd>
+            {shortDate(plan.period_start)} ~ {shortDate(plan.period_end)}
+          </dd>
+        </div>
+        <div>
+          <dt>우선순위</dt>
+          <dd>
+            <span className={`prio prio-${PRIORITIES.indexOf(plan.priority)}`}>{plan.priority}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>예상 시간</dt>
+          <dd>{fmtMinutes(plan.estimated_minutes)}</dd>
+        </div>
+        <div className="wide">
+          <dt>성공 기준</dt>
+          <dd>{plan.success_criteria}</dd>
+        </div>
+      </dl>
+      <div className="hero-progress">
+        <div className="hero-bar" role="img" aria-label={`할 일 ${planned}개 중 ${done}개 완료`}>
+          <div style={{ width: `${pct}%` }} />
+        </div>
+        <span className="small muted">
+          할 일 {done}/{planned} 완료 · {pct}%
+        </span>
       </div>
-      <p className="small hero-note">
-        할 일 {planned}개 중 {done}개 완료 · {pct}%
-      </p>
     </section>
   );
+}
+
+// 필터 기본값. scope: 'plan'(이 분야) | 'all'(모든 분야) | 분야 id, due: 마감일 범위
+const NO_FILTER = {
+  q: '',
+  status: 'all',
+  tag: 'all',
+  sort: 'due',
+  scope: 'plan',
+  prio: 'all',
+  due: 'all',
+  from: '',
+  to: '',
+};
+
+const DUE_LABEL = {
+  all: '전체',
+  today: '오늘',
+  week: '이번 주',
+  next7: '앞으로 7일',
+  past: '지난 마감',
+  range: '직접 고르기',
+};
+
+// 마감일 범위 → { from, to }
+function dueRange(due, today, from, to) {
+  const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // 월요일 0
+  if (due === 'today') return { from: today, to: today };
+  if (due === 'week') return { from: addDays(today, -dow), to: addDays(today, 6 - dow) };
+  if (due === 'next7') return { from: today, to: addDays(today, 6) };
+  if (due === 'past') return { from: '', to: addDays(today, -1) };
+  if (due === 'range') return { from, to };
+  return { from: '', to: '' };
 }
 
 const STATUS_LABEL = {
@@ -109,7 +163,7 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
   const { toggle, keyFor } = useCompletion(act, notify);
   const bookRef = useRef(null);
   const [tab, setTab] = useState('tasks');
-  const [filters, setFilters] = useState({ q: '', status: 'all', tag: 'all', sort: 'due' });
+  const [filters, setFilters] = useState(NO_FILTER);
   const [drill, setDrill] = useState('');
   const [rows, setRows] = useState([]);
   const [editing, setEditing] = useState(null);
@@ -117,19 +171,41 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
   const [testLog, setTestLog] = useState([]);
   const planTasks = useMemo(() => data.tasks.filter((t) => t.plan_id === plan.id), [data.tasks, plan.id]);
   const taskById = useMemo(() => Object.fromEntries(planTasks.map((t) => [t.id, t])), [planTasks]);
+  const planById = useMemo(() => Object.fromEntries(plans.map((p) => [p.id, p])), [plans]);
+  // 지금 걸린 조건들: [키, 보여줄 글, 풀 때 되돌릴 값]
+  const activeChips = [
+    filters.scope !== 'plan' && [
+      'scope',
+      `분야: ${filters.scope === 'all' ? '모든 분야' : planById[filters.scope]?.title}`,
+      { scope: 'plan' },
+    ],
+    filters.status !== 'all' && ['status', `상태: ${STATUS_LABEL[filters.status]}`, { status: 'all' }],
+    filters.prio !== 'all' && ['prio', `우선순위: ${filters.prio}`, { prio: 'all' }],
+    filters.due !== 'all' && [
+      'due',
+      `마감: ${filters.due === 'range' ? `${filters.from || '처음'} ~ ${filters.to || '끝'}` : DUE_LABEL[filters.due]}`,
+      { due: 'all', from: '', to: '' },
+    ],
+    filters.tag !== 'all' && ['tag', `태그: #${filters.tag}`, { tag: 'all' }],
+    filters.q.trim() && ['q', `검색: ${filters.q.trim()}`, { q: '' }],
+  ].filter(Boolean);
   const allTags = useMemo(() => [...new Set(planTasks.flatMap((t) => t.tags))].sort(), [planTasks]);
 
   useEffect(() => {
     setDrill('');
     setTestId('');
     setTestLog([]);
-    setFilters({ q: '', status: 'all', tag: 'all', sort: 'due' });
+    setFilters(NO_FILTER);
   }, [plan.id]);
 
   useEffect(() => {
     let alive = true;
     api
-      .fetchTasks(plan.id, filters)
+      .fetchTasks(plan.id, {
+        ...filters,
+        scope: filters.scope === 'plan' ? plan.id : filters.scope,
+        ...dueRange(filters.due, todayKST(), filters.from, filters.to),
+      })
       .then((r) => {
         if (alive) setRows(r);
       })
@@ -152,7 +228,7 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
     bookRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
   const goTasks = (status, label) => {
-    setFilters({ q: '', status, tag: 'all', sort: 'due' });
+    setFilters({ ...NO_FILTER, status });
     setDrill(label);
     openTab('tasks');
   };
@@ -175,6 +251,7 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
     },
     {
       label: '지연',
+      alert: true,
       value: s.late,
       unit: '개',
       c: '#8A3A3A',
@@ -182,6 +259,7 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
     },
     {
       label: '막힘',
+      alert: true,
       value: s.blocked,
       unit: '개',
       c: '#B0662B',
@@ -255,37 +333,54 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
 
       <section className="card">
         <div className="split">
-          <h2 className="serif h2">회고 집계</h2>
-          <p className="small muted">기준일 {s.today_kst} 서울 시간 · 숫자를 누르면 근거로 이동</p>
+          <h2 className="h2">회고 집계</h2>
+          <p className="small muted">{s.today_kst} 기준 · 숫자를 누르면 근거 목록으로</p>
         </div>
-        <div className="tiles">
-          {tiles.map((k) => (
-            <button key={k.label} className="tile" style={{ '--tc': k.c }} onClick={k.go}>
-              <span className="small muted">{k.label}</span>
-              <span className="tile-num">
-                {k.value ?? 0}
-                <span className="small muted"> {k.unit}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="bars">
-          <div className="bar-row">
-            <span>예상</span>
-            <div className="bar">
-              <div style={{ width: `${(dEst / mx) * 100}%`, background: '#9AA1AF' }} />
+        <div className="agg">
+          <div className="agg-group">
+            <p className="agg-label">할 일 (개)</p>
+            <div className="agg-row">
+              {tiles
+                .filter((k) => k.unit === '개')
+                .map((k) => (
+                  <button key={k.label} className={k.alert && k.value > 0 ? 'stat alert' : 'stat'} onClick={k.go}>
+                    <span className="stat-num">{k.value ?? 0}</span>
+                    <span className="stat-label">{k.label}</span>
+                  </button>
+                ))}
             </div>
-            <span>{dEst}분</span>
           </div>
-          <div className="bar-row">
-            <span>실제</span>
-            <div className="bar">
-              <div style={{ width: `${(dAct / mx) * 100}%`, background: col.c }} />
+          <div className="agg-group">
+            <p className="agg-label">시간 (분)</p>
+            <div className="agg-row">
+              {tiles
+                .filter((k) => k.unit === '분')
+                .map((k) => (
+                  <button key={k.label} className={k.alert && k.value > 0 ? 'stat alert' : 'stat'} onClick={k.go}>
+                    <span className="stat-num">{k.value ?? 0}</span>
+                    <span className="stat-label">{k.label}</span>
+                  </button>
+                ))}
             </div>
-            <span>{dAct}분</span>
+            <div className="bars">
+              <div className="bar-row">
+                <span>예상</span>
+                <div className="bar">
+                  <div style={{ width: `${(dEst / mx) * 100}%`, background: 'var(--muted)' }} />
+                </div>
+                <span>{dEst}분</span>
+              </div>
+              <div className="bar-row">
+                <span>실제</span>
+                <div className="bar">
+                  <div style={{ width: `${(dAct / mx) * 100}%`, background: col.c }} />
+                </div>
+                <span>{dAct}분</span>
+              </div>
+            </div>
           </div>
         </div>
-        <p className="note-box">
+        <p className="small muted agg-note">
           {dEst
             ? `끝낸 할 일 ${s.done}개는 예상 ${dEst}분이었는데 실제로는 ${dAct}분 걸렸어요 (${pct >= 0 ? '+' : ''}${pct}%).`
             : '끝낸 할 일이 아직 없어요.'}
@@ -357,6 +452,74 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
                   </select>
                 </label>
                 <label className="field">
+                  분야
+                  <select
+                    className="input"
+                    value={filters.scope}
+                    onChange={(e) => setFilters({ ...filters, scope: e.target.value })}
+                  >
+                    <option value="plan">이 분야만</option>
+                    <option value="all">모든 분야</option>
+                    {plans
+                      .filter((p) => p.id !== plan.id)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label className="field">
+                  우선순위
+                  <select
+                    className="input"
+                    value={filters.prio}
+                    onChange={(e) => setFilters({ ...filters, prio: e.target.value })}
+                  >
+                    <option value="all">전체</option>
+                    {PRIORITIES.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  마감일
+                  <select
+                    className="input"
+                    value={filters.due}
+                    onChange={(e) => setFilters({ ...filters, due: e.target.value })}
+                  >
+                    {Object.entries(DUE_LABEL).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {filters.due === 'range' && (
+                  <>
+                    <label className="field">
+                      부터
+                      <input
+                        className="input"
+                        type="date"
+                        value={filters.from}
+                        onChange={(e) => setFilters({ ...filters, from: e.target.value })}
+                      />
+                    </label>
+                    <label className="field">
+                      까지
+                      <input
+                        className="input"
+                        type="date"
+                        value={filters.to}
+                        min={filters.from || undefined}
+                        onChange={(e) => setFilters({ ...filters, to: e.target.value })}
+                      />
+                    </label>
+                  </>
+                )}
+                <label className="field">
                   태그
                   <select
                     className="input"
@@ -384,6 +547,25 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
                   </select>
                 </label>
               </div>
+              {activeChips.length > 0 && (
+                <div className="filter-chips" aria-label="걸린 조건">
+                  {activeChips.map(([key, label, reset]) => (
+                    <button key={key} className="fchip" onClick={() => setFilters({ ...filters, ...reset })}>
+                      {label} <span aria-hidden="true">×</span>
+                      <span className="sr-only"> 조건 풀기</span>
+                    </button>
+                  ))}
+                  <button
+                    className="fchip clear"
+                    onClick={() => {
+                      setDrill('');
+                      setFilters(NO_FILTER);
+                    }}
+                  >
+                    모두 풀기
+                  </button>
+                </div>
+              )}
               <p className="small">
                 정렬 기준: <strong>{api.SORTS[filters.sort].label}</strong> · 같으면 {api.SORTS[filters.sort].tie} ·{' '}
                 {rows.length}건 (서버에서 검색·필터·정렬)
@@ -403,7 +585,9 @@ export default function PlanBook({ plan, plans, data, version, act, notify, focu
                     <div key={t.id} className="task-row">
                       <CheckButton task={t} onToggle={toggle} />
                       <div className="grow">
-                        <p className={t.is_done ? 'task-title done' : 'task-title'}>{t.title}</p>
+                        <p className={t.is_done ? 'task-title done' : 'task-title'}>
+                          {t.plan_id !== plan.id && <PlanTag plans={plans} id={t.plan_id} />} {t.title}
+                        </p>
                         <p className="small muted">
                           T-{t.no} · 마감 {dayLabel(t.due_date)}
                           {t.is_late && <strong className="warn"> (지연)</strong>} · {taskMeta(t)}
