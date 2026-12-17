@@ -7,6 +7,23 @@ import { planColor } from '../lib/moods.js';
 const HOUR_PX = 36;
 const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+// 시간이 겹치는 칸은 나란히 놓습니다: 겹치는 묶음마다 줄(lane)을 나눠 줍니다.
+function lanes(items) {
+  const out = new Map();
+  const sorted = [...items].sort((a, b) => a.s - b.s || b.t - a.t);
+  let group = []; let groupEnd = -1;
+  const flush = () => { const n = Math.max(...group.map((g) => out.get(g.key).lane)) + 1; group.forEach((g) => { out.get(g.key).lanes = n; }); group = []; };
+  for (const it of sorted) {
+    if (group.length && it.s >= groupEnd) flush();
+    const used = new Set(group.filter((g) => g.t > it.s).map((g) => out.get(g.key).lane));
+    let lane = 0; while (used.has(lane)) lane += 1;
+    out.set(it.key, { lane, lanes: 1 });
+    group.push(it); groupEnd = Math.max(groupEnd, it.t);
+  }
+  if (group.length) flush();
+  return out;
+}
+const laneStyle = (l) => (l && l.lanes > 1 ? { left: `calc(4px + (100% - 8px) * ${l.lane} / ${l.lanes})`, width: `calc((100% - 8px) / ${l.lanes} - 2px)`, right: 'auto' } : {});
 const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
 export default function TimeTable({ date, plan, plans, openTasks, dayExecs, taskById, blocks, act, notify }) {
@@ -32,12 +49,17 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
   const to = Math.max(24, ...all.map(([, t]) => Math.ceil(t / 60)));
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const top = (m) => ((m - from * 60) / 60) * HOUR_PX;
+  const planLanes = lanes(planned.map((b) => ({ key: b.id, s: b.start_min, t: b.end_min })));
+  const actLanes = lanes(actual.map((x) => ({ key: x.e.id, s: x.s, t: x.t })));
   const height = (s, t) => Math.max(14, ((t - s) / 60) * HOUR_PX - 2);
 
   // 정리: 계획한 시간, 실제 시간, 계획한 시간대에 실제로 한 시간(겹친 분)
-  const planMin = planned.reduce((s, b) => s + (b.end_min - b.start_min), 0);
-  const actMin = actual.reduce((s, x) => s + (x.t - x.s), 0);
-  const overlap = planned.reduce((sum, b) => sum + actual.reduce((s, x) => s + Math.max(0, Math.min(b.end_min, x.t) - Math.max(b.start_min, x.s)), 0), 0);
+  // 같은 시간대에 기록이 여러 개여도 두 번 세지 않도록 1분 단위로 칠해서 셉니다.
+  const paint = (ranges) => { const m = new Uint8Array(1440); ranges.forEach(([a, z]) => m.fill(1, a, z)); return m; };
+  const pm = paint(planned.map((x) => [x.start_min, x.end_min]));
+  const am = paint(actual.map((x) => [x.s, x.t]));
+  let planMin = 0; let actMin = 0; let overlap = 0;
+  for (let i = 0; i < 1440; i++) { planMin += pm[i]; actMin += am[i]; overlap += pm[i] & am[i]; }
 
   const s = toMin(f.start); const t = toMin(f.end);
   const len = t - s;
@@ -56,8 +78,8 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
   return (
     <div className="stack-sm">
       <div className="tt-sum">
-        <span className="pill-soft">계획 {fmtMinutes(planMin)}</span>
-        <span className="pill-soft">실제 {fmtMinutes(actMin)}</span>
+        <span className="pill-soft">계획한 시간대 {fmtMinutes(planMin)}</span>
+        <span className="pill-soft" title="같은 시간에 겹친 기록은 한 번만 세요">실제 쓴 시간대 {fmtMinutes(actMin)}</span>
         <span className="pill-soft">계획대로 한 시간 {fmtMinutes(overlap)}{planMin > 0 ? ` (${Math.round((overlap / planMin) * 100)}%)` : ''}</span>
       </div>
       <div className="tt" style={{ height: hours.length * HOUR_PX }}>
@@ -71,7 +93,7 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
             const col = planColor(plans, b.plan_id ?? plan.id);
             const done = b.task_id && actual.some((x) => x.e.task_id === b.task_id && Math.min(b.end_min, x.t) > Math.max(b.start_min, x.s));
             return (
-              <div key={b.id} className="tt-block plan" style={{ top: top(b.start_min), height: height(b.start_min, b.end_min), '--bc': col.c, '--bb': col.bg }}>
+              <div key={b.id} className="tt-block plan" style={{ top: top(b.start_min), height: height(b.start_min, b.end_min), '--bc': col.c, '--bb': col.bg, ...laneStyle(planLanes.get(b.id)) }}>
                 <span className="tt-time">{hhmm(b.start_min)}–{hhmm(b.end_min)}</span>
                 <span className="tt-title">{b.title}</span>
                 <span className="tt-acts">
@@ -90,7 +112,7 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
             const tk = taskById[e.task_id];
             const col = planColor(plans, tk.plan_id);
             return (
-              <div key={e.id} className={e.blocker ? 'tt-block act blocked' : 'tt-block act'} style={{ top: top(as), height: height(as, at), '--bc': col.c, '--bb': col.bg }}
+              <div key={e.id} className={e.blocker ? 'tt-block act blocked' : 'tt-block act'} style={{ top: top(as), height: height(as, at), '--bc': col.c, '--bb': col.bg, ...laneStyle(actLanes.get(e.id)) }}
                 title={e.blocker ? `막힘 · ${e.blocker}` : undefined}>
                 <span className="tt-time">{hhmm(as)}–{hhmm(at)}</span>
                 <span className="tt-title">{tk.title}{e.blocker ? ' · 막힘' : ''}</span>
