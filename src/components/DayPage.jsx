@@ -129,7 +129,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
     if ((entry?.diary ?? '') === diary) return;
     act(() => api.upsertDayEntry({ entry_date: date, diary }), '일기를 저장했어요.');
   };
-  const setMood = (id) => act(() => api.upsertDayEntry({ entry_date: date, mood: id }));
+  const setMood = (id) => act(() => api.upsertDayEntry({ entry_date: date, mood: entry?.mood === id ? null : id }));
   // 같은 걸 다시 누르면 선택을 지웁니다.
   const setDayField = (field, id) => act(() => api.upsertDayEntry({ entry_date: date, [field]: entry?.[field] === id ? null : id }));
 
@@ -150,7 +150,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
           </div>
           <div className="day-meta">
             <div className="meta-row">
-              <span className="meta-label">기분</span>
+              <span className="meta-label">기분 <em className="opt">선택</em></span>
               <div className="chips" role="radiogroup" aria-label="이날 기분 (페이지 색이 바뀌어요)">
                 {MOODS.map((m) => (
                   <button key={m.id} role="radio" aria-checked={entry?.mood === m.id} onClick={() => setMood(m.id)}
@@ -161,7 +161,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
               </div>
             </div>
             <div className="meta-row">
-              <span className="meta-label">날씨</span>
+              <span className="meta-label">날씨 <em className="opt">선택</em></span>
               <div className="chips" role="radiogroup" aria-label="이날 날씨">
                 {WEATHERS.map((w) => (
                   <button key={w.id} role="radio" aria-checked={entry?.weather === w.id} onClick={() => setDayField('weather', w.id)}
@@ -172,7 +172,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
               </div>
             </div>
             <div className="meta-row">
-              <span className="meta-label">컨디션</span>
+              <span className="meta-label">컨디션 <em className="opt">선택</em></span>
               <div className="chips" role="radiogroup" aria-label="이날 컨디션">
                 {CONDITIONS.map((c) => (
                   <button key={c.id} role="radio" aria-checked={entry?.condition === c.id} onClick={() => setDayField('condition', c.id)}
@@ -182,6 +182,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
                 ))}
               </div>
             </div>
+            <p className="small muted">고르지 않아도 돼요. 고른 걸 한 번 더 누르면 선택이 풀려요.</p>
           </div>
         </header>
 

@@ -198,7 +198,7 @@ details > summary { cursor: pointer; min-height: 44px; display: flex; align-item
 /* 하루 페이지: 기분 · 날씨 · 컨디션 */
 .day-meta { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tint) 55%, #fff); border: 1px dashed var(--paper-line); }
 .meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.meta-label { width: 48px; flex: none; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.meta-label { width: 86px; white-space: nowrap; flex: none; font-size: 12px; font-weight: 700; color: var(--ink-2); }
 .day-meta .chip { min-height: 36px; background: rgba(255,255,255,.9); }
 .cal-wx { font-size: 11px; line-height: 1; }
 
