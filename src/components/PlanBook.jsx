@@ -28,7 +28,7 @@ function PlanHero({ plan, col, s, act }) {
       <form className="paper" onSubmit={save} id="plan">
         <p className="small muted">계획 고치기 · 지금 v{plan.current_version} → 저장하면 v{plan.current_version + 1}</p>
         <PlanFields value={edit} onChange={setEdit} />
-        <label className="field">바꾼 이유<input className="input" value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={300} /></label>
+        <label className="field"><span>바꾼 이유 <em className="req">필수</em></span><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={300} /></label>
         <div className="row-form"><button className="btn btn-primary" type="submit">새 버전으로 저장</button><button className="btn" type="button" onClick={() => setEdit(null)}>취소</button></div>
       </form>
     );

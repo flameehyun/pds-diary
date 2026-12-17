@@ -11,6 +11,7 @@ export const moodOf = (id) => MOODS.find((m) => m.id === id) ?? MOODS[0];
 // 하루 페이지 구역별 색 (중심색과 별개로 고정)
 export const SECTION_COLORS = {
   Plan: { c: '#2F7FD0', bg: '#E3F0FC' },
+  Time: { c: '#1F8FB3', bg: '#DFF3F9' },
   Do: { c: '#6A4FD8', bg: '#EEEAFC' },
   Note: { c: '#1F8FB3', bg: '#DFF3F9' },
   See: { c: '#2B3E7A', bg: '#E5E9F5' },

@@ -9,7 +9,7 @@ import PlanBook from './components/PlanBook.jsx';
 import ExportPanel from './components/ExportPanel.jsx';
 import History from './components/History.jsx';
 
-const EMPTY = { tasks: [], executions: [], completions: [], reviews: [], revisions: [], summary: null, dayEntries: [], keywords: [], postpones: [], ddays: [] };
+const EMPTY = { tasks: [], executions: [], completions: [], reviews: [], revisions: [], summary: null, dayEntries: [], keywords: [], postpones: [], ddays: [], timeBlocks: [] };
 const PLAN_KEY = 'pds-selected-plan';
 
 export default function App() {
@@ -42,12 +42,12 @@ export default function App() {
       setPlans(ps);
       if (!ps.length) { setData(EMPTY); return; }
       const p = ps.find((x) => x.id === planIdRef.current) ?? ps[0];
-      const [tasks, executions, completions, reviews, revisions, summary, dayEntries, keywords, postpones, ddays] = await Promise.all([
+      const [tasks, executions, completions, reviews, revisions, summary, dayEntries, keywords, postpones, ddays, timeBlocks] = await Promise.all([
         api.fetchAllTasks(), api.fetchExecutions(), api.fetchCompletions(), api.fetchReviews(),
         api.fetchRevisions(p.id), api.fetchSummary(p.id), api.fetchDayEntries(), api.fetchKeywords(), api.fetchPostpones(),
-        api.fetchDdays(),
+        api.fetchDdays(), api.fetchTimeBlocks(),
       ]);
-      setData({ tasks, executions, completions, reviews, revisions, summary, dayEntries, keywords, postpones, ddays });
+      setData({ tasks, executions, completions, reviews, revisions, summary, dayEntries, keywords, postpones, ddays, timeBlocks });
       setVersion((v) => v + 1);
       setError('');
     } catch (e) {

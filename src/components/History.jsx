@@ -102,6 +102,37 @@ export default function History({ plans, data, goDay }) {
       </section>
 
       <section className="paper">
+        <h2 className="serif h2">분야별 할 일 <span className="small muted">{only === 'all' ? '분야를 누르면 펼쳐져요' : '고른 분야'}</span></h2>
+        <div className="hist-tasks">
+          {perPlan.filter(({ p }) => only === 'all' || p.id === only).map(({ p, col }) => {
+            const ts = data.tasks.filter((t) => t.plan_id === p.id)
+              .sort((x, y) => Number(x.is_done) - Number(y.is_done) || x.due_date.localeCompare(y.due_date) || x.no - y.no);
+            const left = ts.filter((t) => !t.is_done).length;
+            return (
+              <details key={p.id} className="hist-tgroup" open={only !== 'all'} style={{ '--pc': col.c, '--pbg': col.bg }}>
+                <summary><span className="dot" style={{ background: col.c }} aria-hidden="true" />{p.title} <span className="small muted">· 남은 일 {left} / 전체 {ts.length}</span></summary>
+                {ts.length === 0 && <p className="small muted">아직 이 분야에 적은 할 일이 없어요.</p>}
+                {ts.map((t) => {
+                  const st = t.is_done ? ['done', '완료'] : t.is_late ? ['late', '밀림'] : t.partial ? ['part', '일부'] : ['todo', '할 일'];
+                  return (
+                    <div key={t.id} className="hist-item">
+                      <span className={`tstat ${st[0]}`}>{st[1]}</span>
+                      <div className="grow">
+                        <p className={t.is_done ? 'task-title done' : ''}>T-{t.no} {t.title}</p>
+                        <p className="small muted">마감 {dayLabel(t.due_date)} · 예상 {t.estimated_minutes}분 · 실제 {t.actual_minutes}분{t.has_blocker ? ' · 막힘 있었음' : ''}</p>
+                        {t.comment && <p className="small muted">💬 {t.comment}</p>}
+                      </div>
+                      <button className="link" onClick={() => goDay(t.due_date)}>그날 →</button>
+                    </div>
+                  );
+                })}
+              </details>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="paper">
         <h2 className="serif h2">날짜별로 쌓인 기록 <span className="small muted">{days.length}일 · 최근 순</span></h2>
         {days.length === 0 && <p className="muted">아직 쌓인 기록이 없어요. 오늘 페이지에서 실행 기록이나 완료를 남기면 여기에 모여요.</p>}
         <div className="hist-days">

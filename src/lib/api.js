@@ -134,13 +134,25 @@ export async function fetchDdays() {
 export const addDday = (d) => run(supabase.from('ddays').insert({ title: d.title.trim(), target_date: d.target_date }));
 export const deleteDday = (id) => run(supabase.from('ddays').delete().eq('id', id));
 
+// 타임테이블: 표가 아직 없으면(005_timetable.sql 실행 전) null을 돌려줘서 화면이 안내를 띄웁니다.
+export async function fetchTimeBlocks() {
+  const { data, error } = await supabase.from('time_blocks').select('*').order('block_date').order('start_min');
+  if (error) return null;
+  return data;
+}
+export const addTimeBlock = (b) => run(supabase.from('time_blocks').insert({
+  block_date: b.block_date, start_min: b.start_min, end_min: b.end_min, title: b.title.trim(),
+  plan_id: b.plan_id || null, task_id: b.task_id || null,
+}));
+export const deleteTimeBlock = (id) => run(supabase.from('time_blocks').delete().eq('id', id));
+
 export const fetchPostpones =() => run(supabase.from('task_postpones').select('*').order('created_at'));
 
 // 내보내기: 내 데이터 전체를 JSON 하나로 ----------------------------------
 export async function exportAll() {
-  const tables = ['plans', 'plan_revisions', 'tasks', 'task_postpones', 'executions', 'completions', 'reviews', 'day_entries', 'keywords', 'ddays'];
-  const results = await Promise.all(tables.map((t) => (t === 'ddays'
-    ? fetchDdays().then((r) => r ?? [])
+  const tables = ['plans', 'plan_revisions', 'tasks', 'task_postpones', 'executions', 'completions', 'reviews', 'day_entries', 'keywords', 'ddays', 'time_blocks'];
+  const results = await Promise.all(tables.map((t) => (t === 'ddays' ? fetchDdays().then((r) => r ?? [])
+    : t === 'time_blocks' ? fetchTimeBlocks().then((r) => r ?? [])
     : run(supabase.from(t).select('*')))));
   const out = {
     schema: 'pds-schema-v2',

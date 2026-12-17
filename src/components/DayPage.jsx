@@ -4,6 +4,7 @@ import { addDays, dayLabel, kstISO, longTitle, minutesBetween, monthCells, short
 import { CONDITIONS, MOODS, SECTION_COLORS, WEATHERS, moodOf, planColor, weatherOf } from '../lib/moods.js';
 import { CheckButton, TaskComment, TaskForm, taskMeta, useCompletion } from './TaskBits.jsx';
 import StudyBoard from './StudyBoard.jsx';
+import TimeTable from './TimeTable.jsx';
 
 // 기본은 이번 주 한 줄만, 버튼을 누르면 한 달 전체가 펼쳐집니다.
 function Calendar({ date, setDate, recorded, entryByDate }) {
@@ -64,6 +65,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
   const entry = entryByDate[date];
   const { toggle } = useCompletion(act, notify);
   const [editing, setEditing] = useState(null);
+  const [taskPlan, setTaskPlan] = useState('all');
   const taskById = useMemo(() => Object.fromEntries(data.tasks.map((t) => [t.id, t])), [data.tasks]);
 
   const recorded = useMemo(() => {
@@ -80,6 +82,8 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
   const dayTasks = data.tasks
     .filter((t) => t.due_date === date || (date === today && t.is_late))
     .sort((a, b) => a.due_date.localeCompare(b.due_date) || a.no - b.no);
+
+  const shownTasks = taskPlan === 'all' ? dayTasks : dayTasks.filter((t) => t.plan_id === taskPlan);
 
   // Do
   const dayExecs = data.executions.filter((e) => toKstDate(e.started_at) === date && taskById[e.task_id])
@@ -184,7 +188,20 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
         <section className="sec">
           <SectionHead mark="Plan" title="오늘 할 일" />
           {pledge && <p className="pledge">지난 회고의 다짐 · {pledge.improvement} <span className="muted small">(R-{pledge.no}, {dayLabel(pledge.review_date)})</span></p>}
-          {dayTasks.map((t) => (
+          {plans.length > 1 && (
+            <div className="chips" role="radiogroup" aria-label="분야별로 할 일 보기">
+              <button role="radio" aria-checked={taskPlan === 'all'} className={taskPlan === 'all' ? 'chip on' : 'chip'} onClick={() => setTaskPlan('all')}>전체 {dayTasks.length}</button>
+              {plans.map((p) => {
+                const n = dayTasks.filter((t) => t.plan_id === p.id).length;
+                return (
+                  <button key={p.id} role="radio" aria-checked={taskPlan === p.id} className={taskPlan === p.id ? 'chip on' : 'chip'} onClick={() => setTaskPlan(p.id)}>
+                    <span className="dot" style={{ background: planColor(plans, p.id).c }} aria-hidden="true" />{p.title} {n}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {shownTasks.map((t) => (
             editing === t.id
               ? <TaskForm key={t.id} planId={plan.id} plans={plans} initial={t} act={act} onDone={() => setEditing(null)} />
               : (
@@ -206,12 +223,17 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
                 </div>
               )
           ))}
-          {dayTasks.length === 0 && <p className="muted">이날 마감인 할 일이 없어요.</p>}
+          {shownTasks.length === 0 && <p className="muted">{taskPlan === 'all' ? '이날 마감인 할 일이 없어요.' : '이 분야에는 이날 마감인 할 일이 없어요. 분야 전체 할 일은 누적 기록에서 볼 수 있어요.'}</p>}
           <p className="small muted">✓ 끝냄 · △ 일부만 함 (완료로 세지 않아요) · 미루면 마감일이 다음 날로 바뀌고 원래 날짜가 기록돼요</p>
           <details>
             <summary>+ 할 일 적기</summary>
             <TaskForm key={date + plan.id} planId={plan.id} plans={plans} defaultDue={date} act={act} />
           </details>
+        </section>
+
+        <section className="sec">
+          <SectionHead mark="Time" title="타임테이블 · 계획과 실제" />
+          <TimeTable date={date} plan={plan} plans={plans} openTasks={openTasks} dayExecs={dayExecs} taskById={taskById} blocks={data.timeBlocks} act={act} notify={notify} />
         </section>
 
         <section className="sec">
@@ -230,7 +252,7 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
           <details>
             <summary>+ 실행 기록 남기기</summary>
             <form className="stack-sm" onSubmit={saveExec}>
-              <p className="small muted">어느 할 일을 했나요?</p>
+              <p className="small muted">어느 할 일을 했나요? <em className="req">필수</em></p>
               <div className="chips" role="radiogroup" aria-label="어느 할 일">
                 {openTasks.map((t) => {
                   const on = (ex.task_id || openTasks[0]?.id) === t.id;
@@ -238,10 +260,10 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
                 })}
               </div>
               <div className="row-form">
-                <label className="field">시작<input className="input" type="time" value={ex.start} onChange={(e) => setEx({ ...ex, start: e.target.value })} required /></label>
-                <label className="field">종료<input className="input" type="time" value={ex.end} onChange={(e) => setEx({ ...ex, end: e.target.value })} required /></label>
+                <label className="field"><span>시작 <em className="req">필수</em></span><input className="input" type="time" value={ex.start} onChange={(e) => setEx({ ...ex, start: e.target.value })} required /></label>
+                <label className="field"><span>종료 <em className="req">필수</em></span><input className="input" type="time" value={ex.end} onChange={(e) => setEx({ ...ex, end: e.target.value })} required /></label>
                 <div className="field narrow"><span>소요 시간</span><strong className={exMin > 0 ? 'accent big' : 'warn big'}>{exMin > 0 ? `${exMin}분` : '시간 확인'}</strong></div>
-                <label className="field grow">막힘 사유 (없으면 비워 두기)<input className="input" value={ex.blocker} onChange={(e) => setEx({ ...ex, blocker: e.target.value })} maxLength={500} placeholder="예: 교차검증 코드에서 오류" /></label>
+                <label className="field grow"><span>막힘 사유 (없으면 비워 두기) <em className="opt">선택</em></span><input className="input" value={ex.blocker} onChange={(e) => setEx({ ...ex, blocker: e.target.value })} maxLength={500} placeholder="예: 교차검증 코드에서 오류" /></label>
                 <button className="btn btn-primary" type="submit">기록하기</button>
               </div>
               <p className="small muted">실행 기록은 새 줄로만 쌓여서, 저장해도 계획과 할 일의 원래 값은 바뀌지 않아요.</p>
@@ -260,8 +282,8 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
           ))}
           {dayKeywords.length === 0 && <p className="muted">아직 정리한 키워드가 없어요.</p>}
           <form className="row-form" onSubmit={addKw}>
-            <label className="field">키워드<input className="input" value={kw.word} onChange={(e) => setKw({ ...kw, word: e.target.value })} maxLength={100} placeholder="예: train_test_split" /></label>
-            <label className="field grow">한 줄 정리<input className="input" value={kw.note} onChange={(e) => setKw({ ...kw, note: e.target.value })} maxLength={500} placeholder="시험에 나올 만한 핵심을 내 말로" /></label>
+            <label className="field"><span>키워드 <em className="req">필수</em></span><input className="input" value={kw.word} onChange={(e) => setKw({ ...kw, word: e.target.value })} maxLength={100} placeholder="예: train_test_split" /></label>
+            <label className="field grow"><span>한 줄 정리 <em className="opt">선택</em></span><input className="input" value={kw.note} onChange={(e) => setKw({ ...kw, note: e.target.value })} maxLength={500} placeholder="시험에 나올 만한 핵심을 내 말로" /></label>
             <button className="btn btn-primary" type="submit">키워드 추가</button>
           </form>
         </section>
@@ -281,15 +303,15 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
             </div>
           ) : (
             <form className="stack-sm" onSubmit={saveRv}>
-              <label className="field">오늘 어땠나요?
+              <label className="field"><span>오늘 어땠나요? <em className="opt">선택</em></span>
                 <textarea className="lined" rows={4} value={rv.body} onChange={(e) => setRv({ ...rv, body: e.target.value })} maxLength={5000} placeholder="잘 된 점, 막힌 점, 예상과 달랐던 점" />
               </label>
-              <label className="field">다음 계획에 반영할 개선점 한 줄
+              <label className="field"><span>다음 계획에 반영할 개선점 한 줄 <em className="req">필수</em></span>
                 <input className="input" value={rv.improvement} onChange={(e) => setRv({ ...rv, improvement: e.target.value })} maxLength={300} required placeholder="예: 모델링 할 일은 예상 시간을 1.5배로 잡는다" />
               </label>
               <div className="row-form">
-                <label className="field">계획 예상 시간 바꾸기(분)<input className="input" type="number" min="1" value={rv.new_estimated_minutes} onChange={(e) => setRv({ ...rv, new_estimated_minutes: e.target.value })} placeholder={`지금 ${plan.estimated_minutes}`} /></label>
-                <label className="field grow">성공 기준 바꾸기<input className="input" value={rv.new_success_criteria} onChange={(e) => setRv({ ...rv, new_success_criteria: e.target.value })} maxLength={500} placeholder={plan.success_criteria} /></label>
+                <label className="field"><span>계획 예상 시간 바꾸기(분) <em className="opt">선택</em></span><input className="input" type="number" min="1" value={rv.new_estimated_minutes} onChange={(e) => setRv({ ...rv, new_estimated_minutes: e.target.value })} placeholder={`지금 ${plan.estimated_minutes}`} /></label>
+                <label className="field grow"><span>성공 기준 바꾸기 <em className="opt">선택</em></span><input className="input" value={rv.new_success_criteria} onChange={(e) => setRv({ ...rv, new_success_criteria: e.target.value })} maxLength={500} placeholder={plan.success_criteria} /></label>
               </div>
               <div><button className="btn btn-primary" type="submit">회고 저장 · 계획에 반영</button></div>
             </form>

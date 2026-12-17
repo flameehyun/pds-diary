@@ -248,3 +248,37 @@ details > summary { cursor: pointer; min-height: 44px; display: flex; align-item
   .grid-form { grid-template-columns: minmax(0, 1fr); }
   .h1 { font-size: 24px; }
 }
+
+/* 필수 / 선택 표시 */
+.req, .opt { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; }
+.req { color: #fff; background: #6A4FD8; }
+.opt { color: #5B6478; background: #EEF0F4; }
+
+/* 타임테이블 */
+.tt-sum { display: flex; flex-wrap: wrap; gap: 6px; }
+.tt { position: relative; display: grid; grid-template-columns: 40px 1fr 1fr; gap: 8px; margin-top: 22px; }
+.tt-hours { position: relative; }
+.tt-hours span { position: absolute; left: 0; transform: translateY(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tt-col { position: relative; border-left: 1px dashed var(--paper-line); }
+.tt-colhead { position: absolute; top: -22px; left: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.tt-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--paper-line); }
+.tt-block { position: absolute; left: 4px; right: 4px; border-radius: 8px; padding: 2px 8px; overflow: hidden; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-size: 12px; line-height: 1.35; z-index: 1; }
+.tt-block.plan { background: var(--bb); border: 1.5px dashed var(--bc); color: var(--ink); }
+.tt-block.act { background: var(--bc); color: #fff; }
+.tt-block.act.blocked { box-shadow: inset 0 0 0 2px #E0A43A; }
+.tt-time { font-variant-numeric: tabular-nums; opacity: .8; font-size: 11px; }
+.tt-title { font-weight: 600; }
+.tt-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.tt-btn { font-size: 11px; border: 1px solid var(--bc); color: var(--bc); background: #fff; border-radius: 999px; padding: 0 8px; cursor: pointer; }
+.tt-ok { font-size: 11px; color: var(--bc); font-weight: 700; }
+.tt-block .x { font-size: 14px; line-height: 1; }
+
+/* 분야별 할 일 */
+.hist-tasks { display: flex; flex-direction: column; gap: 8px; }
+.hist-tgroup { border: 1px solid var(--line); border-left: 4px solid var(--pc); border-radius: 12px; padding: 8px 12px; background: linear-gradient(90deg, var(--pbg), #fff 40%); }
+.hist-tgroup summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.tstat { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: flex-start; }
+.tstat.done { background: #E3F0FC; color: #2F7FD0; }
+.tstat.late { background: #FDEEDC; color: #B5701A; }
+.tstat.part { background: #EEEAFC; color: #6A4FD8; }
+.tstat.todo { background: #EEF0F4; color: #5B6478; }

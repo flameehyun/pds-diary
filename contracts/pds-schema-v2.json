@@ -109,6 +109,11 @@
       "purpose": "시험일·수료일 같은 목표 날짜. 하루 페이지 위쪽에 남은 날을 보여 준다.",
       "columns": { "id": "uuid, PK", "title": "text, 1~60자", "target_date": "date (서울 날짜)", "created_at": "timestamptz" },
       "rule": "남은 날 = target_date - 보고 있는 날짜. 0이면 D-DAY, 지나면 D+n"
+    },
+    "time_blocks": {
+      "purpose": "타임테이블의 시간 계획. 실제 한 시간은 executions를 그대로 써서 계획 줄과 나란히 보여 준다.",
+      "columns": { "id": "uuid, PK", "block_date": "date (서울 날짜)", "start_min": "integer, 그날 0시부터 분 (0~1439)", "end_min": "integer, 분 (1~1440, start_min보다 큼)", "title": "text, 1~100자", "plan_id": "uuid → plans.id, 없을 수 있음", "task_id": "uuid → tasks.id, 없을 수 있음", "created_at": "timestamptz" },
+      "rule": "계획대로 한 시간 = 계획 블록과 실행 기록이 겹친 분의 합"
     }
   },
   "relations": [
@@ -148,6 +153,6 @@
   },
   "export_format": {
     "file": "pds-export-YYYY-MM-DD.json",
-    "keys": ["schema", "exported_at", "timezone", "time_unit", "plans", "plan_revisions", "tasks", "task_postpones", "executions", "completions", "reviews", "day_entries", "keywords", "ddays"]
+    "keys": ["schema", "exported_at", "timezone", "time_unit", "plans", "plan_revisions", "tasks", "task_postpones", "executions", "completions", "reviews", "day_entries", "keywords", "ddays", "time_blocks"]
   }
 }

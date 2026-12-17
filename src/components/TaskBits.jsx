@@ -32,13 +32,13 @@ export function TaskForm({ planId, plans, initial, defaultDue, act, onDone }) {
   return (
     <form className="row-form" onSubmit={submit}>
       {plans?.length > 1 && (
-        <label className="field">계획<select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>{plans.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
+        <label className="field"><span>분야 <em className="req">필수</em></span><select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>{plans.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
       )}
-      <label className="field grow">할 일<input className="input" value={f.title} onChange={set('title')} maxLength={200} required placeholder="예: 의사결정나무 실습" /></label>
-      <label className="field">마감일<input className="input" type="date" value={f.due_date} onChange={set('due_date')} required /></label>
-      <label className="field">우선순위<select className="input" value={f.priority} onChange={set('priority')}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></label>
-      <label className="field">태그(쉼표)<input className="input" value={f.tags} onChange={set('tags')} placeholder="모델링" /></label>
-      <label className="field narrow">예상(분)<input className="input" type="number" min="1" value={f.estimated_minutes} onChange={set('estimated_minutes')} required /></label>
+      <label className="field grow"><span>할 일 <em className="req">필수</em></span><input className="input" value={f.title} onChange={set('title')} maxLength={200} required placeholder="예: 의사결정나무 실습" /></label>
+      <label className="field"><span>마감일 <em className="req">필수</em></span><input className="input" type="date" value={f.due_date} onChange={set('due_date')} required /></label>
+      <label className="field"><span>우선순위 <em className="req">필수</em></span><select className="input" value={f.priority} onChange={set('priority')}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></label>
+      <label className="field"><span>태그(쉼표) <em className="opt">선택</em></span><input className="input" value={f.tags} onChange={set('tags')} placeholder="모델링" /></label>
+      <label className="field narrow"><span>예상(분) <em className="req">필수</em></span><input className="input" type="number" min="1" value={f.estimated_minutes} onChange={set('estimated_minutes')} required /></label>
       <button className="btn btn-primary" type="submit">{initial ? '고친 내용 저장' : '적기'}</button>
       {initial && <button className="btn danger" type="button" onClick={remove}>삭제</button>}
       {initial && <button className="btn" type="button" onClick={onDone}>취소</button>}
