@@ -4,9 +4,9 @@ import { moodOf, weatherOf } from '../../lib/moods.js';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
-// 기본은 이번 주 한 줄만, 버튼을 누르면 한 달 전체가 펼쳐집니다.
+// 기본은 한 달 전체, 버튼을 누르면 이번 주 한 줄만 보여 줍니다.
 export default function Calendar({ date, setDate, recorded, entryByDate }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const { y, mo, cells } = monthCells(date);
   const today = todayKST();
   const count = cells.filter((d) => d && recorded.has(d)).length;

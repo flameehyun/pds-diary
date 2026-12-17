@@ -41,9 +41,14 @@ code {
 
 .app {
   min-height: 100vh;
-  background:
-    radial-gradient(1100px 520px at 10% -10%, var(--glow, #c5ceea), transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, #ede7fb, transparent 55%), var(--bg);
+  background-color: #f2f4f9;
+  background-image:
+    linear-gradient(180deg, var(--glow, #c5ceea) 0, rgba(242, 244, 249, 0) 340px),
+    radial-gradient(#d6dbe8 1px, transparent 1.2px);
+  background-size:
+    100% 100%,
+    20px 20px;
+  background-attachment: scroll, fixed;
 }
 .wrap {
   max-width: 1040px;
@@ -75,34 +80,87 @@ code {
   min-width: 0;
 }
 
-.top {
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: linear-gradient(100deg, #1d2a52 0%, #2b3e7a 55%, #4a3f9e 100%);
+  box-shadow: 0 2px 12px rgba(29, 42, 82, 0.25);
+}
+.topbar-in {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 10px 16px;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   justify-content: space-between;
   align-items: center;
 }
-.top-actions {
+.brand-box {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 10px;
+}
+.logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #7fb6ec, #8b74e6);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 .eyebrow {
-  font-size: 12px;
-  color: var(--muted);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.04em;
 }
 .brand {
   font-family: var(--serif);
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 700;
-  color: var(--main);
+  color: #fff;
+}
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.nav-btn {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.nav-btn.on {
+  background: #fff;
+  color: #1d2a52;
+}
+.nav-btn.ghost {
+  border: 1px dashed rgba(255, 255, 255, 0.45);
 }
 .notice {
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid var(--line);
-  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  border-left: 3px solid #8b74e6;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -162,6 +220,9 @@ code {
 }
 
 .card {
+  box-shadow:
+    0 1px 2px rgba(31, 36, 48, 0.04),
+    0 6px 18px rgba(43, 62, 122, 0.06);
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -707,9 +768,10 @@ details > summary {
   align-items: stretch;
 }
 .dday {
-  flex: 1 1 100%;
+  flex: 2 1 280px;
   display: flex;
   flex-wrap: wrap;
+  align-content: center;
   align-items: center;
   gap: 6px;
 }
@@ -766,7 +828,7 @@ details > summary {
   color: var(--muted);
 }
 .board-stat {
-  flex: 1 1 170px;
+  flex: 1 1 180px;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -815,9 +877,14 @@ details > summary {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(31, 36, 48, 0.04);
 }
 .plan-tab {
-  min-height: 40px;
+  min-height: 34px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid #d5d9e1;
@@ -1271,10 +1338,25 @@ details > summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
+}
+.day-top .cal-day {
+  height: 36px;
 }
 .tt-card {
-  gap: 10px;
+  padding: 12px 16px;
+  gap: 6px;
+}
+.tt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tt-sum .pill-soft {
+  font-size: 11px;
+  padding: 2px 8px;
 }
 @media (max-width: 860px) {
   .day-top {
@@ -1315,7 +1397,7 @@ details > summary {
   position: absolute;
   left: 0;
   transform: translateY(-50%);
-  font-size: 10px;
+  font-size: 9px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1337,8 +1419,8 @@ details > summary {
   display: flex;
   align-items: flex-start;
   gap: 4px;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 10px;
+  line-height: 1.15;
   white-space: nowrap;
 }
 /* 계획: 줄 전체를 연한 색으로, 이름과 버튼은 오른쪽(실제 막대에 안 가리는 자리)에 */
@@ -1433,4 +1515,20 @@ details > summary {
 .tstat.todo {
   background: #eef0f4;
   color: #5b6478;
+}
+
+/* 좁은 화면: 상단 바는 고정하지 않고, 화면 고르기는 한 줄로 옆으로 밀어서 보기 */
+@media (max-width: 560px) {
+  .topbar {
+    position: static;
+  }
+  .top-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .nav-btn {
+    flex: none;
+    padding: 0 12px;
+  }
 }

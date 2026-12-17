@@ -5,8 +5,8 @@ import { planColor } from '../lib/moods.js';
 import { Opt, Req } from './ui.jsx';
 
 // 타임테이블: 한 줄 위에 미리 잡은 시간 계획(time_blocks)은 연하게, 실제 실행 기록(executions)은 진하게 겹쳐 그립니다.
-const HOUR_PX = 22;
-const FIRST_HOUR = 7;
+const HOUR_PX = 13;
+const FIRST_HOUR = 8;
 const ACT_WIDTH = 0.62; // 실제 막대가 차지하는 너비. 남은 오른쪽에 계획 이름과 버튼이 보여요.
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -87,7 +87,7 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
   const to = Math.max(24, ...ranges.map(([, t]) => Math.ceil(t / 60)));
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const y = (m) => ((m - from * 60) / 60) * HOUR_PX;
-  const h = (s, t) => Math.max(12, ((t - s) / 60) * HOUR_PX - 2);
+  const h = (s, t) => Math.max(9, ((t - s) / 60) * HOUR_PX - 1);
 
   const lanes = assignLanes(actual.map((x) => ({ key: x.e.id, s: x.s, t: x.t })));
   const actPos = (id) => {
@@ -133,22 +133,25 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
 
   return (
     <div className="stack-sm">
-      <div className="tt-sum">
-        <span className="pill-soft tt-key plan">계획 {fmtMinutes(stats.plan)}</span>
-        <span className="pill-soft tt-key act" title="같은 시간에 겹친 기록은 한 번만 세요">
-          실제 {fmtMinutes(stats.act)}
-        </span>
-        <span className="pill-soft">
-          계획대로 {fmtMinutes(stats.both)}
-          {stats.plan > 0 ? ` (${Math.round((stats.both / stats.plan) * 100)}%)` : ''}
-        </span>
+      <div className="tt-head">
+        <p className="h3">타임테이블</p>
+        <div className="tt-sum">
+          <span className="pill-soft tt-key plan">계획 {fmtMinutes(stats.plan)}</span>
+          <span className="pill-soft tt-key act" title="같은 시간에 겹친 기록은 한 번만 세요">
+            실제 {fmtMinutes(stats.act)}
+          </span>
+          <span className="pill-soft">
+            계획대로 {fmtMinutes(stats.both)}
+            {stats.plan > 0 ? ` (${Math.round((stats.both / stats.plan) * 100)}%)` : ''}
+          </span>
+        </div>
       </div>
 
       <div className="tt" style={{ height: hours.length * HOUR_PX }}>
         <div className="tt-hours" aria-hidden="true">
           {hours.map((hr) => (
             <span key={hr} style={{ top: (hr - from) * HOUR_PX }}>
-              {pad(hr % 24)}
+              {hr % 2 === 0 ? pad(hr % 24) : ''}
             </span>
           ))}
         </div>
@@ -172,7 +175,7 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
                 {ran && <span className="tt-ok">✓</span>}
                 {canLog && (
                   <button className="tt-btn" onClick={() => didIt(b)} title="이 시간대로 실행 기록 남기기">
-                    한 대로 기록
+                    기록
                   </button>
                 )}
                 <button
@@ -196,7 +199,6 @@ export default function TimeTable({ date, plan, plans, openTasks, dayExecs, task
                 style={{ top: y(s), height: h(s, t), '--bc': col.c, ...actPos(e.id) }}
                 title={`실제 ${hhmm(s)}–${hhmm(t)} ${tk.title}${e.blocker ? ` · 막힘: ${e.blocker}` : ''}`}
               >
-                <span className="tt-time">{hhmm(s)}</span>
                 <span className="tt-title">
                   {tk.title}
                   {e.blocker ? ' · 막힘' : ''}

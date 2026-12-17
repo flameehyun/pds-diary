@@ -145,42 +145,50 @@ export default function App() {
 
   return (
     <div className="app" style={themeStyle}>
-      <div className="wrap">
-        <header className="top">
-          <div>
-            <p className="eyebrow">Plan-Do-See 다이어리</p>
-            <p className="brand">{view === 'book' && plan ? plan.title : '나의 계획 일지'}</p>
+      {/* 상단 바: 왼쪽 이름, 오른쪽 화면 고르기 */}
+      <header className="topbar">
+        <div className="topbar-in">
+          <div className="brand-box">
+            <span className="logo" aria-hidden="true">
+              PDS
+            </span>
+            <div>
+              <p className="eyebrow">Plan-Do-See 다이어리</p>
+              <p className="brand">{view === 'book' && plan ? plan.title : '나의 계획 일지'}</p>
+            </div>
           </div>
           {plan && (
-            <div className="top-actions">
+            <nav className="top-nav" aria-label="화면 고르기">
               <button
-                className={view === 'day' ? 'btn btn-primary' : 'btn'}
+                className={view === 'day' ? 'nav-btn on' : 'nav-btn'}
                 aria-current={view === 'day' ? 'page' : undefined}
                 onClick={() => setView('day')}
               >
                 오늘 페이지
               </button>
               <button
-                className={view === 'book' ? 'btn btn-primary' : 'btn'}
+                className={view === 'book' ? 'nav-btn on' : 'nav-btn'}
                 aria-current={view === 'book' ? 'page' : undefined}
                 onClick={() => openBook(null)}
               >
                 계획 노트
               </button>
               <button
-                className={view === 'history' ? 'btn btn-primary' : 'btn'}
+                className={view === 'history' ? 'nav-btn on' : 'nav-btn'}
                 aria-current={view === 'history' ? 'page' : undefined}
                 onClick={() => setView('history')}
               >
                 누적 기록
               </button>
-              <button className="btn" aria-expanded={showExport} onClick={() => setShowExport((s) => !s)}>
+              <button className="nav-btn ghost" aria-expanded={showExport} onClick={() => setShowExport((x) => !x)}>
                 JSON 내보내기
               </button>
-            </div>
+            </nav>
           )}
-        </header>
+        </div>
+      </header>
 
+      <div className="wrap">
         <p className="notice" role="note">
           지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요.
         </p>

@@ -8,10 +8,9 @@ import DoSection from './day/DoSection.jsx';
 import NoteSection from './day/NoteSection.jsx';
 import PlanSection from './day/PlanSection.jsx';
 import SeeSection from './day/SeeSection.jsx';
-import { SectionHead } from './ui.jsx';
 
 // 하루 한 페이지.
-//  위쪽: 공부 요약(D-day·목표)과 달력 | 타임테이블(계획·실제)
+//  위쪽: 공부 요약(D-day·목표) 한 줄, 그 아래 달력 | 타임테이블(계획·실제) 나란히
 //  아래: 날짜·기분 머리 → Plan(할 일) → Do(실행 기록) → Note(키워드) → See(회고)
 // 이 파일은 그날 데이터를 골라서 각 구역에 나눠 주는 일만 합니다.
 export default function DayPage({ plan, plans, data, date, setDate, entryByDate, act, notify, openBook }) {
@@ -46,21 +45,18 @@ export default function DayPage({ plan, plans, data, date, setDate, entryByDate,
 
   return (
     <div className="stack">
+      <StudyBoard
+        plan={plan}
+        plans={plans}
+        date={date}
+        dayExecs={dayExecs}
+        dayTasks={dayTasks}
+        ddays={data.ddays}
+        act={act}
+      />
       <div className="day-top">
-        <div className="stack">
-          <StudyBoard
-            plan={plan}
-            plans={plans}
-            date={date}
-            dayExecs={dayExecs}
-            dayTasks={dayTasks}
-            ddays={data.ddays}
-            act={act}
-          />
-          <Calendar date={date} setDate={setDate} recorded={recorded} entryByDate={entryByDate} />
-        </div>
+        <Calendar date={date} setDate={setDate} recorded={recorded} entryByDate={entryByDate} />
         <section className="card tt-card" aria-label="타임테이블">
-          <SectionHead mark="Time" title="타임테이블" />
           <TimeTable
             date={date}
             plan={plan}
