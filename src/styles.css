@@ -113,9 +113,8 @@ code {
   padding: 16px 20px 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 28px;
-  justify-content: space-between;
-  align-items: flex-end;
+  gap: 4px 20px;
+  align-items: center;
 }
 .brand-box {
   display: flex;
@@ -151,10 +150,35 @@ code {
   color: var(--ink);
   line-height: 1.25;
 }
+/* 1줄: 제목·날짜 | 시계·Light/Dark,  2줄: 인덱스 탭 */
 .top-right {
+  flex-basis: 100%;
   display: flex;
-  align-items: flex-end;
-  gap: 18px;
+}
+.top-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* 날짜 도장: 반듯하게 */
+.date-stamp {
+  margin-left: 6px;
+  padding: 3px 10px;
+  border: 1.5px solid color-mix(in srgb, var(--logo-ribbon) 60%, transparent);
+  border-radius: 6px;
+  color: var(--logo-ribbon);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+  .brand-box {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
 }
 /* 인덱스 탭: 위쪽에 색 띠가 있는 종이 탭 */
 .top-nav {
@@ -208,7 +232,6 @@ code {
 }
 .theme-switch {
   display: inline-flex;
-  margin-bottom: 8px;
   padding: 2px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -322,8 +345,6 @@ code {
   font-variant-numeric: tabular-nums;
 }
 .top-clock {
-  margin-bottom: 14px;
-  margin-right: 4px;
 }
 @media (max-width: 860px) {
   .top-clock {
@@ -1747,15 +1768,8 @@ details > summary {
     flex: none;
     padding: 0 10px;
   }
-  .topbar-in {
-    flex-direction: column;
-    align-items: stretch;
-  }
   .brand-box {
     padding-bottom: 4px;
-  }
-  .top-right {
-    justify-content: space-between;
   }
 }
 

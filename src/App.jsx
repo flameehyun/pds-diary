@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configured } from './lib/supabase.js';
 import * as api from './lib/api.js';
-import { todayKST } from './lib/date.js';
+import { dowOf, todayKST } from './lib/date.js';
 import SeoulClock from './components/SeoulClock.jsx';
 import { DiaryLogo } from './components/icons.jsx';
 import { moodOf, planColor } from './lib/moods.js';
@@ -182,6 +182,22 @@ export default function App() {
               <p className="eyebrow">PLAN · DO · SEE</p>
               <p className="brand">{view === 'book' && plan ? plan.title : '나의 계획 일지'}</p>
             </div>
+            <span className="date-stamp">
+              {todayKST().replaceAll('-', '. ')} {dowOf(todayKST())}
+            </span>
+          </div>
+          <div className="top-tools">
+            <SeoulClock className="top-clock" timeOnly />
+            <div className="theme-switch" role="group" aria-label="화면 밝기">
+              {[
+                ['day', 'Light'],
+                ['night', 'Dark'],
+              ].map(([k, label]) => (
+                <button key={k} aria-pressed={theme === k} onClick={() => theme !== k && toggleTheme()}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="top-right">
             {plan && (
@@ -201,17 +217,6 @@ export default function App() {
                 </button>
               </nav>
             )}
-            <SeoulClock className="top-clock" />
-            <div className="theme-switch" role="group" aria-label="화면 밝기">
-              {[
-                ['day', '낮'],
-                ['night', '밤'],
-              ].map(([k, label]) => (
-                <button key={k} aria-pressed={theme === k} onClick={() => theme !== k && toggleTheme()}>
-                  {label}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </header>
