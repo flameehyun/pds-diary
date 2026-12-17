@@ -25,7 +25,13 @@ export const PLAN_COLORS = [
   { c: '#2B3E7A', c2: '#1F8FB3', bg: '#E5E9F5' },
   { c: '#1F8FB3', c2: '#2F7FD0', bg: '#DFF3F9' },
 ];
-export const planColor = (plans, id) => PLAN_COLORS[Math.max(0, plans.findIndex((p) => p.id === id)) % PLAN_COLORS.length];
+export const planColor = (plans, id) =>
+  PLAN_COLORS[
+    Math.max(
+      0,
+      plans.findIndex((p) => p.id === id),
+    ) % PLAN_COLORS.length
+  ];
 
 // 그날 날씨와 컨디션 (하루 기록에 저장, 기분과 따로 고름)
 export const WEATHERS = [

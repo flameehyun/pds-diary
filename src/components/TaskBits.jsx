@@ -1,16 +1,32 @@
 import { useState } from 'react';
+import { Opt, Req } from './ui.jsx';
 import * as api from '../lib/api.js';
 import { shortDate } from '../lib/date.js';
 import { PRIORITIES } from './CreatePlan.jsx';
 
-const toTags = (s) => [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))];
+const toTags = (s) => [
+  ...new Set(
+    s
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean),
+  ),
+];
 
 // plans를 넘기면(오늘 페이지) 어느 계획의 할 일인지 고를 수 있어요.
 export function TaskForm({ planId, plans, initial, defaultDue, act, onDone }) {
   const [pid, setPid] = useState(initial?.plan_id ?? planId);
-  const [f, setF] = useState(() => initial
-    ? { title: initial.title, due_date: initial.due_date, priority: initial.priority, tags: initial.tags.join(', '), estimated_minutes: String(initial.estimated_minutes) }
-    : { title: '', due_date: defaultDue, priority: '보통', tags: '', estimated_minutes: '60' });
+  const [f, setF] = useState(() =>
+    initial
+      ? {
+          title: initial.title,
+          due_date: initial.due_date,
+          priority: initial.priority,
+          tags: initial.tags.join(', '),
+          estimated_minutes: String(initial.estimated_minutes),
+        }
+      : { title: '', due_date: defaultDue, priority: '보통', tags: '', estimated_minutes: '60' },
+  );
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e) => {
@@ -32,16 +48,80 @@ export function TaskForm({ planId, plans, initial, defaultDue, act, onDone }) {
   return (
     <form className="row-form" onSubmit={submit}>
       {plans?.length > 1 && (
-        <label className="field"><span>분야 <em className="req">필수</em></span><select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>{plans.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
+        <label className="field">
+          <span>
+            분야 <Req />
+          </span>
+          <select className="input" value={pid} onChange={(e) => setPid(e.target.value)}>
+            {plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
-      <label className="field grow"><span>할 일 <em className="req">필수</em></span><input className="input" value={f.title} onChange={set('title')} maxLength={200} required placeholder="예: 의사결정나무 실습" /></label>
-      <label className="field"><span>마감일 <em className="req">필수</em></span><input className="input" type="date" value={f.due_date} onChange={set('due_date')} required /></label>
-      <label className="field"><span>우선순위 <em className="req">필수</em></span><select className="input" value={f.priority} onChange={set('priority')}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select></label>
-      <label className="field"><span>태그(쉼표) <em className="opt">선택</em></span><input className="input" value={f.tags} onChange={set('tags')} placeholder="모델링" /></label>
-      <label className="field narrow"><span>예상(분) <em className="req">필수</em></span><input className="input" type="number" min="1" value={f.estimated_minutes} onChange={set('estimated_minutes')} required /></label>
-      <button className="btn btn-primary" type="submit">{initial ? '고친 내용 저장' : '적기'}</button>
-      {initial && <button className="btn danger" type="button" onClick={remove}>삭제</button>}
-      {initial && <button className="btn" type="button" onClick={onDone}>취소</button>}
+      <label className="field grow">
+        <span>
+          할 일 <Req />
+        </span>
+        <input
+          className="input"
+          value={f.title}
+          onChange={set('title')}
+          maxLength={200}
+          required
+          placeholder="예: 의사결정나무 실습"
+        />
+      </label>
+      <label className="field">
+        <span>
+          마감일 <Req />
+        </span>
+        <input className="input" type="date" value={f.due_date} onChange={set('due_date')} required />
+      </label>
+      <label className="field">
+        <span>
+          우선순위 <Req />
+        </span>
+        <select className="input" value={f.priority} onChange={set('priority')}>
+          {PRIORITIES.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span>
+          태그(쉼표) <Opt />
+        </span>
+        <input className="input" value={f.tags} onChange={set('tags')} placeholder="모델링" />
+      </label>
+      <label className="field narrow">
+        <span>
+          예상(분) <Req />
+        </span>
+        <input
+          className="input"
+          type="number"
+          min="1"
+          value={f.estimated_minutes}
+          onChange={set('estimated_minutes')}
+          required
+        />
+      </label>
+      <button className="btn btn-primary" type="submit">
+        {initial ? '고친 내용 저장' : '적기'}
+      </button>
+      {initial && (
+        <button className="btn danger" type="button" onClick={remove}>
+          삭제
+        </button>
+      )}
+      {initial && (
+        <button className="btn" type="button" onClick={onDone}>
+          취소
+        </button>
+      )}
     </form>
   );
 }
@@ -71,8 +151,25 @@ export function useCompletion(act, notify) {
 
 export function CheckButton({ task, onToggle }) {
   return (
-    <button className={task.is_done ? 'check on' : 'check'} onClick={() => onToggle(task)} aria-label={task.is_done ? '완료 취소' : '완료 처리'} aria-pressed={task.is_done}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+    <button
+      className={task.is_done ? 'check on' : 'check'}
+      onClick={() => onToggle(task)}
+      aria-label={task.is_done ? '완료 취소' : '완료 처리'}
+      aria-pressed={task.is_done}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12l5 5 9-10" />
+      </svg>
     </button>
   );
 }
@@ -92,22 +189,64 @@ export function TaskComment({ task, act }) {
   const [text, setText] = useState(saved);
   const save = async (e) => {
     e.preventDefault();
-    const r = await act(() => api.setTaskComment(task.id, text), text.trim() ? '코멘트를 남겼어요.' : '코멘트를 지웠어요.');
+    const r = await act(
+      () => api.setTaskComment(task.id, text),
+      text.trim() ? '코멘트를 남겼어요.' : '코멘트를 지웠어요.',
+    );
     if (r !== undefined) setOpen(false);
   };
   if (open) {
     return (
       <form className="comment-form" onSubmit={save}>
-        <textarea className="input comment-input" rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} autoFocus
-          aria-label={`T-${task.no} 코멘트`} placeholder="어떻게 했는지, 다음엔 뭘 할지, 느낀 점을 자유롭게" />
+        <textarea
+          className="input comment-input"
+          rows={2}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={1000}
+          autoFocus
+          aria-label={`T-${task.no} 코멘트`}
+          placeholder="어떻게 했는지, 다음엔 뭘 할지, 느낀 점을 자유롭게"
+        />
         <div className="row-form">
-          <button className="btn btn-primary" type="submit">저장</button>
-          <button className="btn" type="button" onClick={() => { setText(saved); setOpen(false); }}>취소</button>
+          <button className="btn btn-primary" type="submit">
+            저장
+          </button>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => {
+              setText(saved);
+              setOpen(false);
+            }}
+          >
+            취소
+          </button>
         </div>
       </form>
     );
   }
-  return saved
-    ? <button className="comment" onClick={() => { setText(saved); setOpen(true); }} aria-label={`T-${task.no} 코멘트 고치기`}><span aria-hidden="true">💬</span><span className="comment-text">{saved}</span></button>
-    : <button className="comment-add" onClick={() => { setText(''); setOpen(true); }}>💬 코멘트 남기기</button>;
+  return saved ? (
+    <button
+      className="comment"
+      onClick={() => {
+        setText(saved);
+        setOpen(true);
+      }}
+      aria-label={`T-${task.no} 코멘트 고치기`}
+    >
+      <span aria-hidden="true">💬</span>
+      <span className="comment-text">{saved}</span>
+    </button>
+  ) : (
+    <button
+      className="comment-add"
+      onClick={() => {
+        setText('');
+        setOpen(true);
+      }}
+    >
+      💬 코멘트 남기기
+    </button>
+  );
 }

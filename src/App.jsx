@@ -9,7 +9,19 @@ import PlanBook from './components/PlanBook.jsx';
 import ExportPanel from './components/ExportPanel.jsx';
 import History from './components/History.jsx';
 
-const EMPTY = { tasks: [], executions: [], completions: [], reviews: [], revisions: [], summary: null, dayEntries: [], keywords: [], postpones: [], ddays: [], timeBlocks: [] };
+const EMPTY = {
+  tasks: [],
+  executions: [],
+  completions: [],
+  reviews: [],
+  revisions: [],
+  summary: null,
+  dayEntries: [],
+  keywords: [],
+  postpones: [],
+  ddays: [],
+  timeBlocks: [],
+};
 const PLAN_KEY = 'pds-selected-plan';
 
 export default function App() {
@@ -40,14 +52,49 @@ export default function App() {
     try {
       const ps = await api.fetchPlans();
       setPlans(ps);
-      if (!ps.length) { setData(EMPTY); return; }
+      if (!ps.length) {
+        setData(EMPTY);
+        return;
+      }
       const p = ps.find((x) => x.id === planIdRef.current) ?? ps[0];
-      const [tasks, executions, completions, reviews, revisions, summary, dayEntries, keywords, postpones, ddays, timeBlocks] = await Promise.all([
-        api.fetchAllTasks(), api.fetchExecutions(), api.fetchCompletions(), api.fetchReviews(),
-        api.fetchRevisions(p.id), api.fetchSummary(p.id), api.fetchDayEntries(), api.fetchKeywords(), api.fetchPostpones(),
-        api.fetchDdays(), api.fetchTimeBlocks(),
+      const [
+        tasks,
+        executions,
+        completions,
+        reviews,
+        revisions,
+        summary,
+        dayEntries,
+        keywords,
+        postpones,
+        ddays,
+        timeBlocks,
+      ] = await Promise.all([
+        api.fetchAllTasks(),
+        api.fetchExecutions(),
+        api.fetchCompletions(),
+        api.fetchReviews(),
+        api.fetchRevisions(p.id),
+        api.fetchSummary(p.id),
+        api.fetchDayEntries(),
+        api.fetchKeywords(),
+        api.fetchPostpones(),
+        api.fetchDdays(),
+        api.fetchTimeBlocks(),
       ]);
-      setData({ tasks, executions, completions, reviews, revisions, summary, dayEntries, keywords, postpones, ddays, timeBlocks });
+      setData({
+        tasks,
+        executions,
+        completions,
+        reviews,
+        revisions,
+        summary,
+        dayEntries,
+        keywords,
+        postpones,
+        ddays,
+        timeBlocks,
+      });
       setVersion((v) => v + 1);
       setError('');
     } catch (e) {
@@ -57,29 +104,44 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => { reload(); }, [reload, planId]);
+  useEffect(() => {
+    reload();
+  }, [reload, planId]);
 
   // 화면에서 데이터를 바꾸는 모든 동작은 이 함수를 거쳐 저장 → 다시 불러오기를 합니다.
-  const act = useCallback(async (fn, okMsg) => {
-    try {
-      const r = await fn();
-      await reload();
-      if (okMsg) notify(typeof okMsg === 'function' ? okMsg(r) : okMsg);
-      return r;
-    } catch (e) {
-      notify(`저장하지 못했어요: ${e.message}`);
-      return undefined;
-    }
-  }, [reload, notify]);
+  const act = useCallback(
+    async (fn, okMsg) => {
+      try {
+        const r = await fn();
+        await reload();
+        if (okMsg) notify(typeof okMsg === 'function' ? okMsg(r) : okMsg);
+        return r;
+      } catch (e) {
+        notify(`저장하지 못했어요: ${e.message}`);
+        return undefined;
+      }
+    },
+    [reload, notify],
+  );
 
   const plan = plans.find((p) => p.id === planId) ?? plans[0] ?? null;
-  const choosePlan = (id) => { localStorage.setItem(PLAN_KEY, id); setPlanId(id); setAddingPlan(false); };
+  const choosePlan = (id) => {
+    localStorage.setItem(PLAN_KEY, id);
+    setPlanId(id);
+    setAddingPlan(false);
+  };
 
-  const entryByDate = useMemo(() => Object.fromEntries(data.dayEntries.map((d) => [d.entry_date, d])), [data.dayEntries]);
+  const entryByDate = useMemo(
+    () => Object.fromEntries(data.dayEntries.map((d) => [d.entry_date, d])),
+    [data.dayEntries],
+  );
   const mood = moodOf(entryByDate[date]?.mood);
   const themeStyle = { '--main': mood.main, '--tint': mood.tint, '--glow': mood.glow };
 
-  const openBook = (focus) => { setBookFocus(focus ?? null); setView('book'); };
+  const openBook = (focus) => {
+    setBookFocus(focus ?? null);
+    setView('book');
+  };
 
   return (
     <div className="app" style={themeStyle}>
@@ -91,20 +153,49 @@ export default function App() {
           </div>
           {plan && (
             <div className="top-actions">
-              <button className={view === 'day' ? 'btn btn-primary' : 'btn'} aria-current={view === 'day' ? 'page' : undefined} onClick={() => setView('day')}>오늘 페이지</button>
-              <button className={view === 'book' ? 'btn btn-primary' : 'btn'} aria-current={view === 'book' ? 'page' : undefined} onClick={() => openBook(null)}>계획 노트</button>
-              <button className={view === 'history' ? 'btn btn-primary' : 'btn'} aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}>누적 기록</button>
-              <button className="btn" aria-expanded={showExport} onClick={() => setShowExport((s) => !s)}>JSON 내보내기</button>
+              <button
+                className={view === 'day' ? 'btn btn-primary' : 'btn'}
+                aria-current={view === 'day' ? 'page' : undefined}
+                onClick={() => setView('day')}
+              >
+                오늘 페이지
+              </button>
+              <button
+                className={view === 'book' ? 'btn btn-primary' : 'btn'}
+                aria-current={view === 'book' ? 'page' : undefined}
+                onClick={() => openBook(null)}
+              >
+                계획 노트
+              </button>
+              <button
+                className={view === 'history' ? 'btn btn-primary' : 'btn'}
+                aria-current={view === 'history' ? 'page' : undefined}
+                onClick={() => setView('history')}
+              >
+                누적 기록
+              </button>
+              <button className="btn" aria-expanded={showExport} onClick={() => setShowExport((s) => !s)}>
+                JSON 내보내기
+              </button>
             </div>
           )}
         </header>
 
-        <p className="notice" role="note">지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요.</p>
+        <p className="notice" role="note">
+          지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요.
+        </p>
 
         {!configured && (
-          <div className="card error">Supabase 설정이 없어요. <code>.env.example</code>을 <code>.env.local</code>로 복사해 URL과 anon 키를 넣은 뒤 다시 실행하세요.</div>
+          <div className="card error">
+            Supabase 설정이 없어요. <code>.env.example</code>을 <code>.env.local</code>로 복사해 URL과 anon 키를 넣은 뒤
+            다시 실행하세요.
+          </div>
         )}
-        {error && <div className="card error" role="alert">데이터를 불러오지 못했어요: {error}</div>}
+        {error && (
+          <div className="card error" role="alert">
+            데이터를 불러오지 못했어요: {error}
+          </div>
+        )}
         {configured && loading && <p className="muted">불러오는 중…</p>}
 
         {showExport && plan && <ExportPanel onClose={() => setShowExport(false)} />}
@@ -118,31 +209,80 @@ export default function App() {
               const col = planColor(plans, p.id);
               const on = p.id === plan.id;
               return (
-                <button key={p.id} className={on ? 'plan-tab on' : 'plan-tab'} aria-pressed={on} onClick={() => choosePlan(p.id)}
-                  style={{ '--pc': col.c, '--pbg': col.bg }}>
-                  <span className="dot" style={{ background: col.c }} aria-hidden="true" />{p.title}
+                <button
+                  key={p.id}
+                  className={on ? 'plan-tab on' : 'plan-tab'}
+                  aria-pressed={on}
+                  onClick={() => choosePlan(p.id)}
+                  style={{ '--pc': col.c, '--pbg': col.bg }}
+                >
+                  <span className="dot" style={{ background: col.c }} aria-hidden="true" />
+                  {p.title}
                 </button>
               );
             })}
-            <button className="plan-tab add" aria-expanded={addingPlan} onClick={() => setAddingPlan((a) => !a)}>+ 분야 추가</button>
+            <button className="plan-tab add" aria-expanded={addingPlan} onClick={() => setAddingPlan((a) => !a)}>
+              + 분야 추가
+            </button>
           </nav>
         )}
-        {plan && addingPlan && <CreatePlan act={act} heading="새 분야 추가" hint="공부·업무 분야 하나(예: 팀프로젝트, 보안팀 업무)를 계획으로 적어요. 기간·성공 기준·예상 시간은 나중에 고칠 수 있어요." onCreated={choosePlan} onCancel={() => setAddingPlan(false)} />}
+        {plan && addingPlan && (
+          <CreatePlan
+            act={act}
+            heading="새 분야 추가"
+            hint="공부·업무 분야 하나(예: 팀프로젝트, 보안팀 업무)를 계획으로 적어요. 기간·성공 기준·예상 시간은 나중에 고칠 수 있어요."
+            onCreated={choosePlan}
+            onCancel={() => setAddingPlan(false)}
+          />
+        )}
 
         {plan && view === 'day' && (
-          <DayPage plan={plan} plans={plans} data={data} date={date} setDate={setDate} entryByDate={entryByDate} act={act} notify={notify} openBook={openBook} />
+          <DayPage
+            plan={plan}
+            plans={plans}
+            data={data}
+            date={date}
+            setDate={setDate}
+            entryByDate={entryByDate}
+            act={act}
+            notify={notify}
+            openBook={openBook}
+          />
         )}
         {plan && view === 'history' && (
-          <History plans={plans} data={data} goDay={(d) => { setDate(d); setView('day'); }} />
+          <History
+            plans={plans}
+            data={data}
+            goDay={(d) => {
+              setDate(d);
+              setView('day');
+            }}
+          />
         )}
         {plan && view === 'book' && (
-          <PlanBook plan={plan} plans={plans} data={data} version={version} act={act} notify={notify} focus={bookFocus} setFocus={setBookFocus}
-            goDay={(d) => { setDate(d); setView('day'); }} />
+          <PlanBook
+            plan={plan}
+            plans={plans}
+            data={data}
+            version={version}
+            act={act}
+            notify={notify}
+            focus={bookFocus}
+            setFocus={setBookFocus}
+            goDay={(d) => {
+              setDate(d);
+              setView('day');
+            }}
+          />
         )}
 
         <p className="foot muted">시각은 UTC로 저장해 서울 시간으로 표시하고, 시간 값은 모두 분 단위 정수입니다.</p>
       </div>
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }
