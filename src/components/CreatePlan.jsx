@@ -20,7 +20,7 @@ export function PlanFields({ value, onChange }) {
   );
 }
 
-export default function CreatePlan({ act, heading = '첫 계획 세우기', onCreated, onCancel }) {
+export default function CreatePlan({ act, heading = '첫 계획 세우기', hint = '지금 실제로 하고 있는 일 하나를 계획으로 적어요. 예시가 아니라 내 계획이어야 해요.', onCreated, onCancel }) {
   const today = todayKST();
   const [form, setForm] = useState({ title: '', period_start: today, period_end: addDays(today, 14), priority: '높음', estimated_minutes: '', success_criteria: '' });
 
@@ -34,7 +34,7 @@ export default function CreatePlan({ act, heading = '첫 계획 세우기', onCr
   return (
     <form className="paper" onSubmit={submit}>
       <h1 className="serif h1">{heading}</h1>
-      <p className="muted">지금 실제로 하고 있는 일 하나를 계획으로 적어요. 예시가 아니라 내 계획이어야 해요.</p>
+      <p className="muted">{hint}</p>
       <PlanFields value={form} onChange={setForm} />
       <div className="row-form"><button className="btn btn-primary" type="submit">계획 저장</button>{onCancel && <button className="btn" type="button" onClick={onCancel}>취소</button>}</div>
     </form>

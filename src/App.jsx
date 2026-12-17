@@ -7,6 +7,7 @@ import CreatePlan from './components/CreatePlan.jsx';
 import DayPage from './components/DayPage.jsx';
 import PlanBook from './components/PlanBook.jsx';
 import ExportPanel from './components/ExportPanel.jsx';
+import History from './components/History.jsx';
 
 const EMPTY = { tasks: [], executions: [], completions: [], reviews: [], revisions: [], summary: null, dayEntries: [], keywords: [], postpones: [], ddays: [] };
 const PLAN_KEY = 'pds-selected-plan';
@@ -92,6 +93,7 @@ export default function App() {
             <div className="top-actions">
               <button className={view === 'day' ? 'btn btn-primary' : 'btn'} aria-current={view === 'day' ? 'page' : undefined} onClick={() => setView('day')}>오늘 페이지</button>
               <button className={view === 'book' ? 'btn btn-primary' : 'btn'} aria-current={view === 'book' ? 'page' : undefined} onClick={() => openBook(null)}>계획 노트</button>
+              <button className={view === 'history' ? 'btn btn-primary' : 'btn'} aria-current={view === 'history' ? 'page' : undefined} onClick={() => setView('history')}>누적 기록</button>
               <button className="btn" aria-expanded={showExport} onClick={() => setShowExport((s) => !s)}>JSON 내보내기</button>
             </div>
           )}
@@ -110,7 +112,8 @@ export default function App() {
         {configured && !loading && !plan && !error && <CreatePlan act={act} onCreated={choosePlan} />}
 
         {plan && (
-          <nav className="plan-tabs" aria-label="계획 고르기">
+          <nav className="plan-tabs" aria-label="분야 고르기">
+            <span className="plan-tabs-label">분야</span>
             {plans.map((p) => {
               const col = planColor(plans, p.id);
               const on = p.id === plan.id;
@@ -121,13 +124,16 @@ export default function App() {
                 </button>
               );
             })}
-            <button className="plan-tab add" aria-expanded={addingPlan} onClick={() => setAddingPlan((a) => !a)}>+ 새 계획</button>
+            <button className="plan-tab add" aria-expanded={addingPlan} onClick={() => setAddingPlan((a) => !a)}>+ 분야 추가</button>
           </nav>
         )}
-        {plan && addingPlan && <CreatePlan act={act} heading="새 계획 세우기" onCreated={choosePlan} onCancel={() => setAddingPlan(false)} />}
+        {plan && addingPlan && <CreatePlan act={act} heading="새 분야 추가" hint="공부·업무 분야 하나(예: 팀프로젝트, 보안팀 업무)를 계획으로 적어요. 기간·성공 기준·예상 시간은 나중에 고칠 수 있어요." onCreated={choosePlan} onCancel={() => setAddingPlan(false)} />}
 
         {plan && view === 'day' && (
           <DayPage plan={plan} plans={plans} data={data} date={date} setDate={setDate} entryByDate={entryByDate} act={act} notify={notify} openBook={openBook} />
+        )}
+        {plan && view === 'history' && (
+          <History plans={plans} data={data} goDay={(d) => { setDate(d); setView('day'); }} />
         )}
         {plan && view === 'book' && (
           <PlanBook plan={plan} plans={plans} data={data} version={version} act={act} notify={notify} focus={bookFocus} setFocus={setBookFocus}
