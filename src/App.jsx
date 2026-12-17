@@ -187,7 +187,6 @@ export default function App() {
             </span>
           </div>
           <div className="top-tools">
-            <SeoulClock className="top-clock" timeOnly />
             <div className="theme-switch" role="group" aria-label="화면 밝기">
               {[
                 ['day', 'Light'],
