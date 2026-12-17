@@ -38,7 +38,7 @@ export default function Calendar({ date, setDate, recorded, entryByDate }) {
     const entry = entryByDate[d];
     const mood = entry?.mood ? moodOf(entry.mood) : null;
     const weather = weatherOf(entry?.weather);
-    const cls = `cal-day${d === date ? ' sel' : ''}${d === today ? ' today' : ''}`;
+    const cls = `cal-day${has ? ' has' : ''}${d === date ? ' sel' : ''}${d === today ? ' today' : ''}`;
     return (
       <button
         key={d}
@@ -46,7 +46,7 @@ export default function Calendar({ date, setDate, recorded, entryByDate }) {
         aria-current={d === date ? 'date' : undefined}
         aria-label={`${d} ${has ? '기록 있음' : '기록 없음'}`}
         className={cls}
-        style={has ? { background: mood ? mood.tint : '#F1F2F4' } : undefined}
+        style={has && mood ? { '--cell': mood.tint } : undefined}
       >
         <span>{Number(d.slice(8))}</span>
         {weather && (

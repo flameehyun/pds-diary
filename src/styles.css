@@ -1,15 +1,41 @@
+/* 테마: 기본은 A 모눈 노트, data-theme="night"이면 C 나이트 플래너 */
 :root {
-  --ink: #1f2430;
-  --ink-2: #4a5263;
-  --muted: #5e6675;
-  --line: #e1e4ea;
-  --paper: #fffefb;
-  --paper-line: #e4e1d8;
-  --bg: #f3f2ee;
+  --ink: #1d2a52;
+  --ink-2: #3d4a6b;
+  --muted: #5e6a85;
+  --line: #dbe3ef;
+  --card: #ffffff;
+  --card-a: rgba(255, 255, 255, 0.9);
+  --soft: #eef3fa;
+  --paper: #ffffff;
+  --paper-line: #e3eefa;
+  --grid: #e8f1fb;
+  --bg: #f5f8fc;
+  --bar: #ffffff;
+  --bar-line: #1d2a52;
   --warn: #8a3a3a;
   --main: #2b3e6b;
+  --on-main: #ffffff;
   --tint: #e6eaf2;
   --serif: 'Gowun Batang', serif;
+  color-scheme: light;
+}
+:root[data-theme='night'] {
+  --ink: #e4e9f7;
+  --ink-2: #c3cbe4;
+  --muted: #94a0c4;
+  --line: #2c3766;
+  --card: #1a2246;
+  --card-a: rgba(26, 34, 70, 0.92);
+  --soft: #222c56;
+  --paper: #161e3e;
+  --paper-line: #263162;
+  --grid: #1c2548;
+  --bg: #0f1530;
+  --bar: #131a38;
+  --bar-line: #85b7eb;
+  --warn: #f0a3a3;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -41,14 +67,8 @@ code {
 
 .app {
   min-height: 100vh;
-  background-color: #f2f4f9;
-  background-image:
-    linear-gradient(180deg, var(--glow, #c5ceea) 0, rgba(242, 244, 249, 0) 340px),
-    radial-gradient(#d6dbe8 1px, transparent 1.2px);
-  background-size:
-    100% 100%,
-    20px 20px;
-  background-attachment: scroll, fixed;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--glow, #e3eefa) 0, transparent 260px), var(--bg);
 }
 .wrap {
   max-width: 1040px;
@@ -84,81 +104,147 @@ code {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: linear-gradient(100deg, #1d2a52 0%, #2b3e7a 55%, #4a3f9e 100%);
-  box-shadow: 0 2px 12px rgba(29, 42, 82, 0.25);
+  background: var(--bar);
+  border-bottom: 2px solid var(--bar-line);
+}
+/* 표지 박음질 */
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--bar-line) 35%, transparent);
+  pointer-events: none;
 }
 .topbar-in {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 10px 16px;
+  padding: 10px 16px 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px 14px;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
 }
 .brand-box {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding-bottom: 14px;
 }
-.logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, #7fb6ec, #8b74e6);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+.diary-logo {
+  flex: none;
+}
+:root {
+  --logo-cover: #2b3e7a;
+  --logo-page: #ffffff;
+  --logo-ribbon: #8b74e6;
+  --logo-ring: #85b7eb;
+}
+:root[data-theme='night'] {
+  --logo-cover: #85b7eb;
+  --logo-page: #131a38;
+  --logo-ribbon: #afa9ec;
+  --logo-ring: #e4e9f7;
 }
 .eyebrow {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.65);
-  letter-spacing: 0.04em;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.18em;
 }
 .brand {
   font-family: var(--serif);
   font-size: 19px;
   font-weight: 700;
-  color: #fff;
+  color: var(--ink);
+  line-height: 1.25;
 }
+/* 날짜 도장 */
+.date-stamp {
+  margin-left: 4px;
+  padding: 3px 9px;
+  border: 1.5px dashed var(--logo-ribbon);
+  border-radius: 6px;
+  color: var(--logo-ribbon);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+.top-right {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+/* 인덱스 탭: 위쪽에 색 띠가 있는 종이 탭 */
 .top-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  align-items: flex-end;
+  gap: 3px;
 }
 .nav-btn {
-  min-height: 34px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.82);
+  --tab: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-top: 3px solid color-mix(in srgb, var(--tab) 45%, transparent);
+  border-radius: 8px 8px 0 0;
+  background: var(--soft);
+  color: var(--muted);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  margin-bottom: -2px;
+}
+.nav-btn.nav-day {
+  --tab: #2f7fd0;
+}
+.nav-btn.nav-book {
+  --tab: #6a4fd8;
+}
+.nav-btn.nav-history {
+  --tab: #1f8fb3;
 }
 .nav-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  color: var(--ink);
 }
 .nav-btn.on {
-  background: #fff;
-  color: #1d2a52;
+  min-height: 44px;
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--bar-line);
+  border-top: 3px solid var(--tab);
+  border-bottom: 2px solid var(--bg);
 }
 .nav-btn.ghost {
-  border: 1px dashed rgba(255, 255, 255, 0.45);
+  background: transparent;
+  border-style: dashed;
+  border-top-width: 1px;
+}
+.theme-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--logo-ribbon);
+  cursor: pointer;
 }
 .notice {
   padding: 6px 12px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--card-a);
   border-left: 3px solid #8b74e6;
   font-size: 12px;
   line-height: 1.6;
@@ -220,10 +306,8 @@ code {
 }
 
 .card {
-  box-shadow:
-    0 1px 2px rgba(31, 36, 48, 0.04),
-    0 6px 18px rgba(43, 62, 122, 0.06);
-  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 21, 48, 0.05);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 18px 20px;
@@ -236,12 +320,14 @@ code {
   color: var(--warn);
 }
 .paper {
-  background: var(--paper);
-  border: 1px solid var(--paper-line);
-  border-radius: 6px 16px 16px 6px;
-  box-shadow:
-    0 1px 2px rgba(31, 36, 48, 0.06),
-    0 8px 24px rgba(31, 36, 48, 0.06);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--bar-line);
+  border-radius: 4px 4px 12px 12px;
+  box-shadow: 0 1px 2px rgba(15, 21, 48, 0.05);
   padding: 26px 26px 30px;
   display: flex;
   flex-direction: column;
@@ -252,8 +338,8 @@ code {
   min-height: 44px;
   padding: 0 14px;
   border-radius: 10px;
-  border: 1px solid #d5d9e1;
-  background: #fff;
+  border: 1px solid var(--line);
+  background: var(--card);
   cursor: pointer;
   font-size: 14px;
 }
@@ -264,7 +350,7 @@ code {
 .btn-primary {
   background: var(--main);
   border-color: var(--main);
-  color: #fff;
+  color: var(--on-main);
   font-weight: 500;
 }
 .btn.danger {
@@ -286,7 +372,7 @@ code {
   height: 44px;
   border-radius: 50%;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
@@ -314,8 +400,8 @@ code {
   min-height: 40px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid #d5d9e1;
-  background: #fff;
+  border: 1px solid var(--line);
+  background: var(--card);
   font-size: 13px;
   display: inline-flex;
   align-items: center;
@@ -352,8 +438,8 @@ code {
   height: 40px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid #d5d9e1;
-  background: #fff;
+  border: 1px solid var(--line);
+  background: var(--card);
   font-size: 14px;
   color: var(--ink);
   min-width: 0;
@@ -374,7 +460,12 @@ code {
   border-radius: 8px;
   border: 1px solid var(--paper-line);
   background-color: var(--paper);
-  background-image: repeating-linear-gradient(transparent, transparent 31px, #e8e4d8 31px, #e8e4d8 32px);
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 31px,
+    var(--paper-line) 31px,
+    var(--paper-line) 32px
+  );
   line-height: 32px;
   font-family: var(--serif);
   font-size: 16px;
@@ -410,7 +501,7 @@ details > summary {
   height: 44px;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: #fff;
+  background: var(--card);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -486,10 +577,10 @@ details > summary {
   gap: 10px;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid #eef0f4;
+  border-bottom: 1px solid var(--soft);
 }
 .task-row.dashed {
-  border-bottom: 1px dashed #dcd8cc;
+  border-bottom: 1px dashed var(--line);
 }
 .task-title {
   font-size: 15px;
@@ -511,7 +602,7 @@ details > summary {
   height: 44px;
   border-radius: 10px;
   border: 2px solid #c3c8d2;
-  background: #fff;
+  background: var(--card);
   color: transparent;
   display: flex;
   align-items: center;
@@ -521,7 +612,7 @@ details > summary {
 .check.on {
   border-color: var(--main);
   background: var(--main);
-  color: #fff;
+  color: var(--on-main);
 }
 .tri {
   border-width: 1px;
@@ -568,7 +659,7 @@ details > summary {
   align-items: flex-start;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #f7f5ef;
+  background: var(--soft);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -585,7 +676,7 @@ details > summary {
   flex-direction: column;
   gap: 4px;
   padding: 8px 0;
-  border-bottom: 1px dashed #dcd8cc;
+  border-bottom: 1px dashed var(--line);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -620,7 +711,7 @@ details > summary {
   gap: 2px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f6f7f9;
+  background: var(--soft);
   border: 1px solid var(--line);
 }
 .rev.cur {
@@ -640,7 +731,7 @@ details > summary {
   border-radius: 12px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--tc, var(--main));
-  background: linear-gradient(135deg, #fff 55%, color-mix(in srgb, var(--tc, var(--main)) 9%, #fff));
+  background: linear-gradient(135deg, var(--card) 55%, color-mix(in srgb, var(--tc, var(--main)) 9%, var(--card)));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -681,7 +772,7 @@ details > summary {
   flex: 1 1 auto;
   height: 10px;
   border-radius: 999px;
-  background: #eef0f4;
+  background: var(--soft);
   overflow: hidden;
 }
 .bar > div {
@@ -706,7 +797,7 @@ details > summary {
   flex-wrap: wrap;
   gap: 2px 14px;
   padding: 8px 0;
-  border-bottom: 1px solid #eef0f4;
+  border-bottom: 1px solid var(--soft);
   font-size: 14px;
 }
 .exec-row > p {
@@ -718,7 +809,7 @@ details > summary {
 .log {
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f6f7f9;
+  background: var(--soft);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -731,7 +822,7 @@ details > summary {
   grid-template-columns: 64px 56px minmax(0, 1fr) 150px 64px;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid #eef0f4;
+  border-bottom: 1px solid var(--soft);
   font-size: 13px;
 }
 .comp-grid.head {
@@ -744,7 +835,7 @@ details > summary {
   overflow: auto;
   padding: 12px;
   border-radius: 8px;
-  background: #f6f7f9;
+  background: var(--soft);
   font-family: ui-monospace, Consolas, monospace;
   font-size: 12px;
   line-height: 1.5;
@@ -754,7 +845,7 @@ details > summary {
 .board {
   border-radius: 16px;
   padding: 14px 16px;
-  background: linear-gradient(135deg, var(--tint), #ffffff 70%);
+  background: linear-gradient(135deg, var(--tint), var(--card) 70%);
   border: 1px solid var(--line);
   border-top: 4px solid var(--main);
   display: flex;
@@ -834,7 +925,7 @@ details > summary {
   align-items: center;
   padding: 10px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.75);
+  background: var(--card-a);
   border: 1px solid var(--line);
 }
 .board-stat.col {
@@ -863,13 +954,13 @@ details > summary {
   flex: 1;
   height: 8px;
   border-radius: 4px;
-  background: #e1e4ea;
+  background: var(--line);
 }
 .seg > span.on {
   background: var(--main);
 }
 .seg > span.half {
-  background: linear-gradient(90deg, var(--main) 50%, #e1e4ea 50%);
+  background: linear-gradient(90deg, var(--main) 50%, var(--line) 50%);
 }
 
 /* 계획 고르기 */
@@ -879,7 +970,7 @@ details > summary {
   gap: 6px;
   padding: 8px 10px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px rgba(31, 36, 48, 0.04);
 }
@@ -887,8 +978,8 @@ details > summary {
   min-height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid #d5d9e1;
-  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--line);
+  background: var(--card-a);
   font-size: 14px;
   display: inline-flex;
   align-items: center;
@@ -939,7 +1030,7 @@ details > summary {
   font-weight: 700;
 }
 .hero-btn {
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--card-a);
   border-color: transparent;
   color: var(--pc);
   font-weight: 700;
@@ -968,7 +1059,7 @@ details > summary {
   font-weight: 700;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--card);
   color: var(--pc);
 }
 .hero-bar {
@@ -980,7 +1071,7 @@ details > summary {
 .hero-bar > div {
   height: 100%;
   border-radius: 999px;
-  background: #fff;
+  background: var(--card);
 }
 .hero-note {
   opacity: 0.9;
@@ -1005,7 +1096,7 @@ details > summary {
   border: 1px solid var(--paper-line);
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
-  background: #eef0f4;
+  background: var(--soft);
   color: var(--ink-2);
   font-size: 14px;
   display: inline-flex;
@@ -1045,7 +1136,7 @@ details > summary {
   gap: 8px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--tint) 55%, #fff);
+  background: color-mix(in srgb, var(--tint) 55%, var(--card));
   border: 1px dashed var(--paper-line);
 }
 .meta-row {
@@ -1064,7 +1155,7 @@ details > summary {
 }
 .day-meta .chip {
   min-height: 36px;
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--card-a);
 }
 .cal-wx {
   font-size: 11px;
@@ -1081,8 +1172,8 @@ details > summary {
   text-align: left;
   padding: 8px 10px;
   border-radius: 4px 12px 12px 12px;
-  border: 1px solid color-mix(in srgb, var(--main) 25%, #fff);
-  background: color-mix(in srgb, var(--tint) 70%, #fff);
+  border: 1px solid color-mix(in srgb, var(--main) 25%, var(--card));
+  background: color-mix(in srgb, var(--tint) 70%, var(--card));
   font-size: 13px;
   line-height: 1.6;
   color: var(--ink);
@@ -1097,7 +1188,7 @@ details > summary {
   min-height: 32px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px dashed #c9ced8;
+  border: 1px dashed var(--line);
   background: transparent;
   color: var(--muted);
   font-size: 12px;
@@ -1138,7 +1229,7 @@ details > summary {
   gap: 2px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--card-a);
   border: 1px solid var(--line);
 }
 .hist-stat strong {
@@ -1168,7 +1259,7 @@ details > summary {
   border-radius: 4px;
   border: 0;
   padding: 0;
-  background: #e6e9f0;
+  background: var(--line);
   cursor: pointer;
 }
 .grass-cell:disabled {
@@ -1176,13 +1267,13 @@ details > summary {
   cursor: default;
 }
 .grass-cell.l1 {
-  background: color-mix(in srgb, var(--main) 25%, #fff);
+  background: color-mix(in srgb, var(--main) 25%, var(--card));
 }
 .grass-cell.l2 {
-  background: color-mix(in srgb, var(--main) 50%, #fff);
+  background: color-mix(in srgb, var(--main) 50%, var(--card));
 }
 .grass-cell.l3 {
-  background: color-mix(in srgb, var(--main) 75%, #fff);
+  background: color-mix(in srgb, var(--main) 75%, var(--card));
 }
 .grass-cell.l4 {
   background: var(--main);
@@ -1216,7 +1307,7 @@ details > summary {
   border-radius: 14px;
   border: 1px solid var(--line);
   border-top: 4px solid var(--pc);
-  background: linear-gradient(160deg, var(--pbg), #fff 70%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pc) 14%, var(--card)), var(--card) 70%);
   cursor: pointer;
 }
 .hist-plan[aria-pressed='true'] {
@@ -1250,9 +1341,9 @@ details > summary {
   gap: 6px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--dm, #c9ced8);
+  border-left: 4px solid var(--dm, var(--line));
 }
 .hist-item {
   display: flex;
@@ -1296,7 +1387,7 @@ details > summary {
   padding: 12px 18px;
   border-radius: 10px;
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   font-size: 14px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
@@ -1329,8 +1420,8 @@ details > summary {
   background: #6a4fd8;
 }
 .opt {
-  color: #5b6478;
-  background: #eef0f4;
+  color: var(--muted);
+  background: var(--soft);
 }
 
 /* 타임테이블 */
@@ -1409,7 +1500,7 @@ details > summary {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px solid #eef0f4;
+  border-top: 1px solid var(--soft);
 }
 .tt-block {
   position: absolute;
@@ -1457,7 +1548,7 @@ details > summary {
   font-size: 10px;
   border: 1px solid var(--bc);
   color: var(--bc);
-  background: #fff;
+  background: var(--card);
   border-radius: 999px;
   padding: 0 6px;
   cursor: pointer;
@@ -1483,7 +1574,7 @@ details > summary {
   border-left: 4px solid var(--pc);
   border-radius: 12px;
   padding: 8px 12px;
-  background: linear-gradient(90deg, var(--pbg), #fff 40%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 14%, var(--card)), var(--card) 40%);
 }
 .hist-tgroup summary {
   cursor: pointer;
@@ -1513,8 +1604,8 @@ details > summary {
   color: #6a4fd8;
 }
 .tstat.todo {
-  background: #eef0f4;
-  color: #5b6478;
+  background: var(--soft);
+  color: var(--muted);
 }
 
 /* 좁은 화면: 상단 바는 고정하지 않고, 화면 고르기는 한 줄로 옆으로 밀어서 보기 */
@@ -1529,6 +1620,53 @@ details > summary {
   }
   .nav-btn {
     flex: none;
-    padding: 0 12px;
+    padding: 0 10px;
+  }
+  .date-stamp {
+    display: none;
+  }
+  .topbar-in {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .brand-box {
+    padding-bottom: 4px;
+  }
+  .top-right {
+    justify-content: space-between;
+  }
+}
+
+/* 달력: 기록 있는 날은 그날 기분 색(없으면 연한 회색). 밤 모드에서는 그 색을 아주 옅게 */
+.cal-day.has {
+  background: var(--cell, var(--soft));
+}
+:root[data-theme='night'] .cal-day.has {
+  background: color-mix(in srgb, var(--cell, var(--soft)) 22%, var(--card));
+}
+:root[data-theme='night'] .plan-tag,
+:root[data-theme='night'] .tstat {
+  filter: brightness(0.9);
+}
+
+:root[data-theme='night'] .tt-block.act {
+  filter: brightness(1.35) saturate(0.9);
+}
+.nav-btn {
+  white-space: nowrap;
+}
+/* 좁은 화면: 탭 줄은 화면 너비 안에서 옆으로 밀어 보기 */
+@media (max-width: 560px) {
+  .topbar-in,
+  .top-right {
+    min-width: 0;
+  }
+  .top-nav {
+    flex: 1 1 0;
+    width: 0;
+    scrollbar-width: none;
+  }
+  .nav-btn {
+    font-size: 12px;
   }
 }

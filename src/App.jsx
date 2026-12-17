@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { configured } from './lib/supabase.js';
 import * as api from './lib/api.js';
-import { todayKST } from './lib/date.js';
+import { dowOf, todayKST } from './lib/date.js';
+import { DiaryLogo, MoonIcon, SunIcon } from './components/icons.jsx';
 import { moodOf, planColor } from './lib/moods.js';
 import CreatePlan from './components/CreatePlan.jsx';
 import DayPage from './components/DayPage.jsx';
@@ -23,6 +24,18 @@ const EMPTY = {
   timeBlocks: [],
 };
 const PLAN_KEY = 'pds-selected-plan';
+const THEME_KEY = 'pds-theme';
+
+// 상단 인덱스 탭 (다이어리 옆에 붙은 색 인덱스처럼)
+const NAV = [
+  { id: 'day', label: '오늘 페이지' },
+  { id: 'book', label: '계획 노트' },
+  { id: 'history', label: '누적 기록' },
+];
+
+// 처음에는 기기 설정(밝게/어둡게)을 따르고, 버튼으로 바꾸면 그 선택을 기억합니다.
+const initialTheme = () =>
+  localStorage.getItem(THEME_KEY) ?? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'day');
 
 export default function App() {
   const [plans, setPlans] = useState([]);
@@ -33,6 +46,16 @@ export default function App() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
   const [view, setView] = useState('day');
+  const [theme, setTheme] = useState(initialTheme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  const toggleTheme = () =>
+    setTheme((t) => {
+      const next = t === 'night' ? 'day' : 'night';
+      localStorage.setItem(THEME_KEY, next);
+      return next;
+    });
   const [date, setDate] = useState(todayKST());
   const [showExport, setShowExport] = useState(false);
   const [addingPlan, setAddingPlan] = useState(false);
@@ -136,7 +159,11 @@ export default function App() {
     [data.dayEntries],
   );
   const mood = moodOf(entryByDate[date]?.mood);
-  const themeStyle = { '--main': mood.main, '--tint': mood.tint, '--glow': mood.glow };
+  // 기분 색: 밤 모드에서는 밝은 쪽 색을 글자·버튼에, 어두운 쪽을 바탕에 씁니다.
+  const themeStyle =
+    theme === 'night'
+      ? { '--main': mood.glow, '--on-main': '#0f1530', '--tint': '#222c56', '--glow': 'transparent' }
+      : { '--main': mood.main, '--tint': mood.tint, '--glow': mood.glow };
 
   const openBook = (focus) => {
     setBookFocus(focus ?? null);
@@ -145,46 +172,46 @@ export default function App() {
 
   return (
     <div className="app" style={themeStyle}>
-      {/* 상단 바: 왼쪽 이름, 오른쪽 화면 고르기 */}
+      {/* 상단 바: 다이어리 표지처럼. 왼쪽 로고·제목·날짜 도장, 오른쪽 인덱스 탭 */}
       <header className="topbar">
         <div className="topbar-in">
           <div className="brand-box">
-            <span className="logo" aria-hidden="true">
-              PDS
-            </span>
+            <DiaryLogo />
             <div>
-              <p className="eyebrow">Plan-Do-See 다이어리</p>
+              <p className="eyebrow">PLAN · DO · SEE</p>
               <p className="brand">{view === 'book' && plan ? plan.title : '나의 계획 일지'}</p>
             </div>
+            <span className="date-stamp">
+              {todayKST().replaceAll('-', '. ')} {dowOf(todayKST())}
+            </span>
           </div>
-          {plan && (
-            <nav className="top-nav" aria-label="화면 고르기">
-              <button
-                className={view === 'day' ? 'nav-btn on' : 'nav-btn'}
-                aria-current={view === 'day' ? 'page' : undefined}
-                onClick={() => setView('day')}
-              >
-                오늘 페이지
-              </button>
-              <button
-                className={view === 'book' ? 'nav-btn on' : 'nav-btn'}
-                aria-current={view === 'book' ? 'page' : undefined}
-                onClick={() => openBook(null)}
-              >
-                계획 노트
-              </button>
-              <button
-                className={view === 'history' ? 'nav-btn on' : 'nav-btn'}
-                aria-current={view === 'history' ? 'page' : undefined}
-                onClick={() => setView('history')}
-              >
-                누적 기록
-              </button>
-              <button className="nav-btn ghost" aria-expanded={showExport} onClick={() => setShowExport((x) => !x)}>
-                JSON 내보내기
-              </button>
-            </nav>
-          )}
+          <div className="top-right">
+            {plan && (
+              <nav className="top-nav" aria-label="화면 고르기">
+                {NAV.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    className={view === id ? `nav-btn on nav-${id}` : `nav-btn nav-${id}`}
+                    aria-current={view === id ? 'page' : undefined}
+                    onClick={() => (id === 'book' ? openBook(null) : setView(id))}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button className="nav-btn ghost" aria-expanded={showExport} onClick={() => setShowExport((x) => !x)}>
+                  JSON 내보내기
+                </button>
+              </nav>
+            )}
+            <button
+              className="theme-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'night' ? '낮 모드로 바꾸기' : '밤 모드로 바꾸기'}
+              title={theme === 'night' ? '낮 모드 (모눈 노트)' : '밤 모드 (나이트 플래너)'}
+            >
+              {theme === 'night' ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </div>
         </div>
       </header>
 
